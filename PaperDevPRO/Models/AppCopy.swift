@@ -241,6 +241,21 @@ struct AppCopy {
     var processTransferToStabilizer: String { t("processTransferToStabilizer") }
     var sectionStabilizing: String { t("sectionStabilizing") }
     var stabilizerNoWashNote: String { t("stabilizerNoWashNote") }
+    var sectionWettingAgent: String { t("sectionWettingAgent") }
+    var pickWettingAgent: String { t("pickWettingAgent") }
+    var pickWettingAgentDilution: String { t("pickWettingAgentDilution") }
+    var pickWettingAgentVolume: String { t("pickWettingAgentVolume") }
+    var pickWettingAgentTime: String { t("pickWettingAgentTime") }
+    var processTransferToWettingAgent: String { t("processTransferToWettingAgent") }
+    var pickProcessTransferToWettingAgentTime: String { t("pickProcessTransferToWettingAgentTime") }
+    var wettingAgentNote: String { t("wettingAgentNote") }
+    var timeFewSeconds: String { t("timeFewSeconds") }
+
+    /// What stands in place of a time for a step that waits for a tap: toning is
+    /// judged by eye, the wetting agent takes "a few seconds" by its datasheet.
+    func untimedText(for phase: ProcessPhase) -> String {
+        phase == .wettingAgent ? timeFewSeconds : timeVisual
+    }
     var sectionWashAid: String { t("sectionWashAid") }
     var pickWashAidDilution: String { t("pickWashAidDilution") }
     var pickWashAidVolume: String { t("pickWashAidVolume") }
@@ -369,7 +384,7 @@ struct AppCopy {
         case .developer: return t("phaseDeveloper")
         case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning,
              .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid,
-             .transferToBleach, .transferToWashAfterBleach:
+             .transferToBleach, .transferToWashAfterBleach, .transferToWettingAgent:
             return t("phaseTransfer")
         case .stopBath: return t("phaseStopBath")
         case .fixer: return t("phaseFixer")
@@ -379,6 +394,7 @@ struct AppCopy {
         case .stabilizing: return t("phaseStabilizing")
         case .rinse: return t("phaseRinse")
         case .washAid: return t("phaseWashAid")
+        case .wettingAgent: return t("phaseWettingAgent")
         }
     }
 

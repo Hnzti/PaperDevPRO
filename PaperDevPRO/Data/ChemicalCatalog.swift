@@ -6,7 +6,7 @@ import Foundation
 /// the datasheet seal.
 enum ChemicalCatalog {
     static let all: [Chemical] = foma + ilford + kentmere + kodak + adox
-        + rollei + compard + amaloco + moersch + washAids
+        + rollei + compard + amaloco + moersch + washAids + wettingAgents
 
     /// HARMAN Selenium TDS: after the desired tone, RC 2 min / FB ≥ 30 min
     /// in fresh running water above 5 °C.
@@ -2292,6 +2292,33 @@ enum ChemicalCatalog {
                         )
                     ]
                 )
+            ]
+        )
+    ]
+
+    // MARK: - Wetting agents (final rinse before drying)
+
+    /// A wetting agent is the optional final rinse after the last wash. It is never
+    /// combined with a stabiliser (see `DevelopmentSession.activeWettingAgent`).
+    static let wettingAgents: [Chemical] = [
+        // ILFORD ILFOTOL, Technical Information "Sundry chemicals ... ILFOSTOP, ILFOTOL,
+        // WASHAID" (Dec 2017): "As a final rinse for fibre papers use ILFOTOL diluted
+        // 1+200. Immerse the print complete in the rinse bath for a few seconds, the
+        // time is not critical", then drain and squeegee both sides. The MULTIGRADE RC
+        // papers sheet (Oct 2020) and the MULTIGRADE FB WARMTONE sheet (Jul 2018) both
+        // say: "A final rinse in ILFORD ILFOTOL, diluted 1+200 with water, will aid
+        // even and rapid drying."
+        //
+        // No figure is printed for the time, so the dilution carries no time rule: the
+        // app shows "a few seconds" and the step waits for a tap instead of counting
+        // down. No capacity for paper is given. Working strength keeps 7 working days.
+        Chemical(
+            id: "ilford-ilfotol",
+            manufacturer: "Ilford",
+            name: "ILFOTOL",
+            role: .wettingAgent,
+            dilutions: [
+                ChemicalDilution(ratio: "1+200")
             ]
         )
     ]

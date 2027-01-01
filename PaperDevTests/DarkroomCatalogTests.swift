@@ -504,6 +504,33 @@ final class DarkroomCatalogTests: XCTestCase {
         }
     }
 
+    /// ILFORD ILFOTOL (Sundry chemicals sheet, Dec 2017; MULTIGRADE RC papers, Oct 2020;
+    /// MULTIGRADE FB WARMTONE, Jul 2018): final rinse 1+200 for RC and fiber-base
+    /// prints, "a few seconds, the time is not critical". No figure is printed, so the
+    /// catalog holds no time at all; the rinse is still offered for every paper, and
+    /// there is no capacity to count down.
+    func testWettingAgentMatchesTheIlfotolSheetWithoutClaimingAPrintedTime() throws {
+        XCTAssertEqual(DarkroomCatalog.wettingAgents.map(\.id), ["ilford-ilfotol"])
+        XCTAssertEqual(ChemicalRole.wettingAgent.phase, .wettingAgent)
+        XCTAssertFalse(ChemicalRole.required.contains(.wettingAgent))
+
+        let ilfotol = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        XCTAssertEqual(ilfotol.role, .wettingAgent)
+        XCTAssertEqual(ilfotol.dilutions.map(\.ratio), ["1+200"])
+        let dilution = try XCTUnwrap(ilfotol.dilutions.first)
+        XCTAssertTrue(dilution.capacityRules.isEmpty)
+        XCTAssertTrue(dilution.timeRules.isEmpty)
+
+        // 5 ml of concentrate per litre of rinse water, as the sheet puts it.
+        XCTAssertEqual(dilution.mixComponents(totalMilliliters: 1_000).chemicalMilliliters, 5)
+        XCTAssertNil(dilution.capacityPercent(usages: [], workingSolutionLiters: 1))
+
+        for paper in DarkroomCatalog.papers {
+            XCTAssertTrue(ilfotol.isApplicable(for: paper), paper.id)
+            XCTAssertEqual(ilfotol.preferredDilution(for: paper), dilution, paper.id)
+        }
+    }
+
     /// A stabiliser must never turn up among the baths a session cannot start without.
     func testDefaultSessionHasNoStabilizerAmongRequiredBaths() {
         let session = DarkroomCatalog.defaultSession

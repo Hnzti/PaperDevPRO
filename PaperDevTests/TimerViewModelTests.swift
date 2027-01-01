@@ -212,6 +212,57 @@ final class TimerViewModelTests: XCTestCase {
         store.reset(chemical: session.developer, dilution: session.developerDilution)
     }
 
+    /// The final rinse is counted like any other bath, but only when it really ran:
+    /// with a stabiliser in use the wetting agent is left out of the process.
+    func testWettingAgentIsCountedOnlyWhenItTakesPart() throws {
+        let store = ChemicalUsageStore.shared
+        let wettingAgent = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        let wettingDilution = try XCTUnwrap(wettingAgent.dilutions.first)
+        let stabilizer = try XCTUnwrap(DarkroomCatalog.chemical(id: "adox-adostab"))
+        let stabilizerDilution = try XCTUnwrap(stabilizer.dilutions.first)
+        store.reset(chemical: wettingAgent, dilution: wettingDilution)
+        store.reset(chemical: stabilizer, dilution: stabilizerDilution)
+        defer {
+            store.reset(chemical: wettingAgent, dilution: wettingDilution)
+            store.reset(chemical: stabilizer, dilution: stabilizerDilution)
+        }
+
+        var session = DarkroomCatalog.defaultSession
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = wettingAgent
+        session.wettingAgentDilution = wettingDilution
+
+        func runToTheEnd(_ session: DevelopmentSession) {
+            let viewModel = TimerViewModel(session: session)
+            viewModel.addPaperRun()
+            let start = Date()
+            viewModel.startOrPause()
+            viewModel.catchUp(to: start.addingTimeInterval(viewModel.phases.reduce(0) { $0 + $1.duration } + 60))
+
+            // The rinse has no printed time: the run holds there until it is tapped,
+            // and only then is the sheet finished and the bath counted.
+            if viewModel.currentPhase?.requiresManualContinue == true {
+                XCTAssertEqual(viewModel.currentPhase?.phase, .wettingAgent)
+                XCTAssertEqual(viewModel.state, .paused)
+                XCTAssertEqual(viewModel.formattedRemainingTime, "--:--")
+                XCTAssertEqual(store.count(for: wettingAgent, dilution: wettingDilution), 0)
+                viewModel.startOrPause()
+            }
+            XCTAssertEqual(viewModel.state, .finished)
+            XCTAssertEqual(viewModel.phases.last?.phase, session.resolvedPhases().last?.phase)
+        }
+
+        runToTheEnd(session)
+        XCTAssertEqual(store.count(for: wettingAgent, dilution: wettingDilution), 1)
+
+        session.isStabilizingEnabled = true
+        session.stabilizer = stabilizer
+        session.stabilizerDilution = stabilizerDilution
+        runToTheEnd(session)
+        XCTAssertEqual(store.count(for: wettingAgent, dilution: wettingDilution), 1)
+        XCTAssertEqual(store.count(for: stabilizer, dilution: stabilizerDilution), 1)
+    }
+
     func testFormattedRemainingTimeShowsPlaceholderWithoutRuns() {
         let viewModel = makeViewModel()
         XCTAssertEqual(viewModel.formattedRemainingTime, "--:--")

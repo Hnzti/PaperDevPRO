@@ -57,6 +57,11 @@ struct SetupView: View {
     @State private var selectedWashAidDilution: ChemicalDilution
     @State private var washAidVolumeMilliliters: Int
     @State private var isWashAidUsageSynced = true
+    @State private var isWettingAgentEnabled: Bool
+    @State private var selectedWettingAgent: Chemical
+    @State private var selectedWettingAgentDilution: ChemicalDilution
+    @State private var wettingAgentVolumeMilliliters: Int
+    @State private var isWettingAgentUsageSynced = true
     @State private var isDeveloperTransferSynced = true
     @State private var isStopBathTransferSynced = true
     @State private var isFixerTransferSynced = true
@@ -148,6 +153,19 @@ struct SetupView: View {
             initialValue: initialSession.washAidDilution ?? washAid.preferredDilution(for: initialSession.paper)
         )
         _washAidVolumeMilliliters = State(initialValue: initialSession.washAidVolumeMilliliters)
+        // A stabiliser is the last bath, so a wetting agent never runs next to it.
+        _isWettingAgentEnabled = State(
+            initialValue: initialSession.isWettingAgentEnabled && !initialSession.isStabilizingEnabled
+        )
+        let wettingAgent = initialSession.wettingAgent
+            ?? DarkroomCatalog.wettingAgents.first
+            ?? initialSession.fixer
+        _selectedWettingAgent = State(initialValue: wettingAgent)
+        _selectedWettingAgentDilution = State(
+            initialValue: initialSession.wettingAgentDilution
+                ?? wettingAgent.preferredDilution(for: initialSession.paper)
+        )
+        _wettingAgentVolumeMilliliters = State(initialValue: initialSession.wettingAgentVolumeMilliliters)
         _phaseDurationOverrides = State(
             initialValue: initialSession.phaseDurationOverrides.mapValues { Int($0.rounded()) }
         )
@@ -187,6 +205,7 @@ struct SetupView: View {
                     washSection
                     toningSection
                     stabilizingSection
+                    wettingAgentSection
                     processSection
 
                     documentationLegend
@@ -259,7 +278,8 @@ struct SetupView: View {
             fixer: fixerVolumeMilliliters,
             toner: tonerVolumeMilliliters,
             stabilizer: stabilizerVolumeMilliliters,
-            washAid: washAidVolumeMilliliters
+            washAid: washAidVolumeMilliliters,
+            wettingAgent: wettingAgentVolumeMilliliters
         )
     }
 
@@ -281,6 +301,8 @@ struct SetupView: View {
             tonerTemperature: selectedTonerTemperature,
             stabilizerID: selectedStabilizer.id,
             stabilizerDilutionID: selectedStabilizerDilution.id,
+            wettingAgentID: selectedWettingAgent.id,
+            wettingAgentDilutionID: selectedWettingAgentDilution.id,
             washAidKey: isWashAidActive ? "\(selectedWashAid.id)|\(selectedWashAidDilution.id)" : ""
         )
     }
@@ -352,6 +374,10 @@ struct SetupView: View {
         if old.stabilizerID != new.stabilizerID
             || old.stabilizerDilutionID != new.stabilizerDilutionID {
             phaseDurationOverrides[.stabilizing] = nil
+        }
+        if old.wettingAgentID != new.wettingAgentID
+            || old.wettingAgentDilutionID != new.wettingAgentDilutionID {
+            phaseDurationOverrides[.wettingAgent] = nil
         }
         // Switching the wash aid on or off, or picking another one, changes the wash too.
         if old.washAidKey != new.washAidKey {
@@ -553,6 +579,10 @@ struct SetupView: View {
             washAid: isWashAidEnabled ? selectedWashAid : nil,
             washAidDilution: isWashAidEnabled ? selectedWashAidDilution : nil,
             washAidVolumeMilliliters: washAidVolumeMilliliters,
+            isWettingAgentEnabled: isWettingAgentEnabled,
+            wettingAgent: isWettingAgentEnabled ? selectedWettingAgent : nil,
+            wettingAgentDilution: isWettingAgentEnabled ? selectedWettingAgentDilution : nil,
+            wettingAgentVolumeMilliliters: wettingAgentVolumeMilliliters,
             phaseDurationOverrides: phaseDurationOverrides.mapValues(TimeInterval.init)
         )
     }
@@ -570,7 +600,7 @@ struct SetupView: View {
     private var isVolumePickerOpen: Bool {
         switch activePicker {
         case .developerVolume, .stopBathVolume, .fixerVolume, .tonerVolume, .stabilizerVolume,
-             .washAidVolume:
+             .washAidVolume, .wettingAgentVolume:
             return true
         default:
             return false
@@ -588,6 +618,11 @@ struct SetupView: View {
             dilution: selectedStabilizerDilution
         )
         registerVolume(washAidVolumeMilliliters, chemical: selectedWashAid, dilution: selectedWashAidDilution)
+        registerVolume(
+            wettingAgentVolumeMilliliters,
+            chemical: selectedWettingAgent,
+            dilution: selectedWettingAgentDilution
+        )
     }
 
     private func registerCurrentVolumes() {
@@ -609,6 +644,14 @@ struct SetupView: View {
 
         if isWashAidActive {
             registerVolume(washAidVolumeMilliliters, chemical: selectedWashAid, dilution: selectedWashAidDilution)
+        }
+
+        if isWettingAgentEnabled {
+            registerVolume(
+                wettingAgentVolumeMilliliters,
+                chemical: selectedWettingAgent,
+                dilution: selectedWettingAgentDilution
+            )
         }
     }
 
@@ -937,9 +980,35 @@ struct SetupView: View {
             }
         case .stabilizerVolume:
             volumePickerSheet(title: copy.pickStabilizerVolume, milliliters: $stabilizerVolumeMilliliters)
+        case .wettingAgent:
+            selectionSheet(title: copy.pickWettingAgent) {
+                brandFilterBar(brands: documentedChemicalBrands(in: DarkroomCatalog.wettingAgents))
+                ForEach(filteredDocumentedChemicals(DarkroomCatalog.wettingAgents)) { wettingAgent in
+                    selectionButton(
+                        title: wettingAgent.displayName,
+                        subtitle: wettingAgent.dilutions.map(\.ratio).joined(separator: ", "),
+                        isSelected: wettingAgent.id == selectedWettingAgent.id
+                    ) {
+                        selectedWettingAgent = wettingAgent
+                        selectedWettingAgentDilution = wettingAgent.preferredDilution(for: selectedPaper)
+                        activePicker = nil
+                    }
+                }
+            }
+        case .wettingAgentDilution:
+            dilutionSheet(
+                title: copy.pickWettingAgentDilution,
+                dilutions: documentedDilutions(for: selectedWettingAgent),
+                selectedDilution: selectedWettingAgentDilution,
+                chemical: selectedWettingAgent
+            ) { dilution in
+                selectedWettingAgentDilution = dilution
+            }
+        case .wettingAgentVolume:
+            volumePickerSheet(title: copy.pickWettingAgentVolume, milliliters: $wettingAgentVolumeMilliliters)
         case .transferAfterWash:
             durationPickerSheet(
-                title: isToningEnabled ? copy.pickTransferToToning : copy.processTransferToStabilizer,
+                title: transferAfterWashTitle,
                 totalSeconds: transferSecondsBinding(for: .afterWash)
             )
         case .transferAfterToning:
@@ -998,7 +1067,22 @@ struct SetupView: View {
             )
         case .processStabilizingDuration:
             processDurationPickerSheet(title: copy.pickStabilizingTime, phase: .stabilizing)
+        case .processTransferToWettingAgentDuration:
+            processDurationPickerSheet(
+                title: copy.pickProcessTransferToWettingAgentTime,
+                phase: .transferToWettingAgent
+            )
+        case .processWettingAgentDuration:
+            processDurationPickerSheet(title: copy.pickWettingAgentTime, phase: .wettingAgent)
         }
+    }
+
+    /// What the print goes into straight after the first final wash.
+    private var transferAfterWashTitle: String {
+        if isToningEnabled {
+            return copy.pickTransferToToning
+        }
+        return isStabilizingEnabled ? copy.processTransferToStabilizer : copy.processTransferToWettingAgent
     }
 
     private func dilutionSheet(
@@ -1013,7 +1097,7 @@ struct SetupView: View {
                 let temperature = firstTemperature(for: dilution, chemical: chemical)
                 let timedBath = dilution.timeRules.isEmpty ? (dilution.bleachBath ?? dilution) : dilution
                 let subtitle = timedBath.timeRules.isEmpty
-                    ? copy.timeVisual
+                    ? (chemical.role == .wettingAgent ? copy.timeFewSeconds : copy.timeVisual)
                     : timedBath.timeRange(
                         for: selectedPaper,
                         temperatureCelsius: temperature,
@@ -1706,7 +1790,7 @@ struct SetupView: View {
                 value: durationText(for: washSeconds)
             )
 
-            if isToningEnabled || isStabilizingEnabled {
+            if isToningEnabled || isStabilizingEnabled || isWettingAgentEnabled {
                 divider
                 transferRow(
                     value: durationText(for: TimeInterval(transferAfterWashSeconds)),
@@ -1854,16 +1938,84 @@ struct SetupView: View {
         }
     }
 
+    /// The optional final rinse before drying. Like the stabiliser it follows the last
+    /// wash and nothing comes after it; the two are never on together.
+    private var wettingAgentSection: SetupCardSection {
+        settingsSection(title: copy.sectionWettingAgent) {
+            wettingAgentToggleRow
+
+            if isWettingAgentEnabled {
+                divider
+                pickerRow(
+                    title: copy.rowChemistry,
+                    value: selectedWettingAgent.displayName,
+                    picker: .wettingAgent
+                )
+                divider
+                pickerRow(
+                    title: copy.rowDilution,
+                    value: selectedWettingAgentDilution.ratio,
+                    picker: .wettingAgentDilution
+                )
+                divider
+                pickerRow(
+                    title: copy.rowVolume,
+                    value: millilitersText(wettingAgentVolumeMilliliters),
+                    picker: .wettingAgentVolume
+                )
+                divider
+                mixRows(dilution: selectedWettingAgentDilution, totalMilliliters: wettingAgentVolumeMilliliters)
+                divider
+                timeRow(
+                    dilution: selectedWettingAgentDilution,
+                    chemical: selectedWettingAgent,
+                    temperatureCelsius: DevelopmentSession.wettingAgentTemperatureCelsius,
+                    untimedText: copy.timeFewSeconds
+                )
+                divider
+                Text(copy.wettingAgentNote)
+                    .darkroomFont(14, weight: .semibold)
+                    .foregroundStyle(DarkroomPalette.red.opacity(0.75))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                // Makers print no capacity for paper, so the row would only show "--".
+                if !selectedWettingAgentDilution.capacityRules.isEmpty {
+                    divider
+                    capacityRow(
+                        chemical: selectedWettingAgent,
+                        dilution: selectedWettingAgentDilution,
+                        totalMilliliters: wettingAgentVolumeMilliliters
+                    )
+                }
+                divider
+                usageRow(
+                    chemical: selectedWettingAgent,
+                    dilution: selectedWettingAgentDilution,
+                    isSynced: isWettingAgentUsageSynced
+                ) {
+                    isWettingAgentUsageSynced.toggle()
+                } onReset: {
+                    usageStore.reset(chemical: selectedWettingAgent, dilution: selectedWettingAgentDilution)
+                }
+            }
+        }
+    }
+
     private var processSection: SetupCardSection {
         settingsSection(title: copy.sectionProcess) {
             let phases = computedSession.resolvedPhases()
             ForEach(Array(phases.enumerated()), id: \.element.id) { index, phase in
-                if phase.requiresManualContinue {
+                if phase.requiresManualContinue, phase.phase != .wettingAgent {
                     readOnlyRow(title: displayTitle(for: phase.phase), value: copy.timeVisual)
                 } else {
+                    // The wetting agent has no printed time, but the user may set one:
+                    // it then counts down; set back to zero it waits for a tap again.
                     pickerRow(
                         title: displayTitle(for: phase.phase),
-                        value: durationText(for: phase.duration),
+                        value: phase.requiresManualContinue
+                            ? copy.untimedText(for: phase.phase)
+                            : durationText(for: phase.duration),
                         picker: processPicker(for: phase.phase)
                     )
                 }
@@ -1999,10 +2151,36 @@ struct SetupView: View {
         .buttonStyle(.plain)
     }
 
+    private var wettingAgentToggleRow: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                isWettingAgentEnabled.toggle()
+                // The stabiliser is the last bath and is itself a wetting agent.
+                if isWettingAgentEnabled {
+                    isStabilizingEnabled = false
+                }
+            }
+        } label: {
+            HStack {
+                Text(copy.sectionWettingAgent)
+                    .darkroomFont(18, weight: isWettingAgentEnabled ? .bold : .semibold)
+                Spacer()
+                darkroomSwitch(isOn: isWettingAgentEnabled)
+            }
+            .foregroundStyle(DarkroomPalette.red)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var stabilizingToggleRow: some View {
         Button {
             withAnimation(.easeInOut(duration: 0.15)) {
                 isStabilizingEnabled.toggle()
+                if isStabilizingEnabled {
+                    isWettingAgentEnabled = false
+                }
             }
         } label: {
             HStack {
@@ -2057,19 +2235,24 @@ struct SetupView: View {
         }
     }
 
+    /// `untimedText` is what the datasheet says where it prints no figure (the
+    /// wetting agent's "a few seconds"); being the maker's own wording it is sealed.
     private func timeRow(
         title: String? = nil,
         dilution: ChemicalDilution,
         chemical: Chemical,
-        temperatureCelsius: Double
+        temperatureCelsius: Double,
+        untimedText: String? = nil
     ) -> some View {
         let title = title ?? copy.rowTime
         let hasPrintedTime = !dilution.timeRules.isEmpty
-        let documented = hasPrintedTime && dilution.isDocumented(
-            for: selectedPaper,
-            temperatureCelsius: temperatureCelsius,
-            chemical: chemical
-        )
+        let documented = hasPrintedTime
+            ? dilution.isDocumented(
+                for: selectedPaper,
+                temperatureCelsius: temperatureCelsius,
+                chemical: chemical
+            )
+            : untimedText != nil
         let value = hasPrintedTime
             ? dilution
                 .timeRange(
@@ -2078,7 +2261,7 @@ struct SetupView: View {
                     chemical: chemical
                 )
                 .displayText
-            : copy.timeVisual
+            : (untimedText ?? copy.timeVisual)
 
         return HStack(spacing: 12) {
             Text(title)
@@ -2326,6 +2509,8 @@ struct SetupView: View {
             return selectedStabilizer.manufacturer
         case .washAid:
             return selectedWashAid.manufacturer
+        case .wettingAgent:
+            return selectedWettingAgent.manufacturer
         default:
             return selectedPaper.manufacturer
         }
@@ -2646,6 +2831,13 @@ struct SetupView: View {
                 ?? washAid.preferredDilution(for: session.paper)
         }
         washAidVolumeMilliliters = session.washAidVolumeMilliliters
+        isWettingAgentEnabled = session.isWettingAgentEnabled && !session.isStabilizingEnabled
+        if let wettingAgent = session.wettingAgent {
+            selectedWettingAgent = wettingAgent
+            selectedWettingAgentDilution = session.wettingAgentDilution
+                ?? wettingAgent.preferredDilution(for: session.paper)
+        }
+        wettingAgentVolumeMilliliters = session.wettingAgentVolumeMilliliters
         phaseDurationOverrides = session.phaseDurationOverrides.mapValues { Int($0.rounded()) }
         appliedOverrideIdentity = overrideIdentity
     }
@@ -2688,7 +2880,11 @@ struct SetupView: View {
             isWashAidEnabled: isWashAidEnabled,
             washAid: isWashAidEnabled ? selectedWashAid : nil,
             washAidDilution: isWashAidEnabled ? selectedWashAidDilution : nil,
-            washAidVolumeMilliliters: washAidVolumeMilliliters
+            washAidVolumeMilliliters: washAidVolumeMilliliters,
+            isWettingAgentEnabled: isWettingAgentEnabled,
+            wettingAgent: isWettingAgentEnabled ? selectedWettingAgent : nil,
+            wettingAgentDilution: isWettingAgentEnabled ? selectedWettingAgentDilution : nil,
+            wettingAgentVolumeMilliliters: wettingAgentVolumeMilliliters
         )
 
         let duration = baseSession.resolvedPhases().first { $0.phase == phase }?.duration ?? 0
@@ -2739,6 +2935,10 @@ struct SetupView: View {
             return .processTransferToStabilizerDuration
         case .stabilizing:
             return .processStabilizingDuration
+        case .transferToWettingAgent:
+            return .processTransferToWettingAgentDuration
+        case .wettingAgent:
+            return .processWettingAgentDuration
         }
     }
 
@@ -2794,6 +2994,10 @@ struct SetupView: View {
             return copy.processTransferToStabilizer
         case .stabilizing:
             return copy.sectionStabilizing
+        case .transferToWettingAgent:
+            return copy.processTransferToWettingAgent
+        case .wettingAgent:
+            return copy.sectionWettingAgent
         }
     }
 
@@ -2841,6 +3045,9 @@ private enum SetupPicker: String, Identifiable {
     case washAid
     case washAidDilution
     case washAidVolume
+    case wettingAgent
+    case wettingAgentDilution
+    case wettingAgentVolume
     case processDeveloperDuration
     case processTransferToStopBathDuration
     case processStopBathDuration
@@ -2862,6 +3069,8 @@ private enum SetupPicker: String, Identifiable {
     case processRinseDuration
     case processTransferToWashAidDuration
     case processWashAidDuration
+    case processTransferToWettingAgentDuration
+    case processWettingAgentDuration
 
     var id: String { rawValue }
 }
@@ -3689,6 +3898,7 @@ private struct SetupVolumeSnapshot: Equatable {
     var toner: Int
     var stabilizer: Int
     var washAid: Int
+    var wettingAgent: Int
 }
 
 private struct SetupOverrideIdentity: Equatable {
@@ -3708,6 +3918,8 @@ private struct SetupOverrideIdentity: Equatable {
     var tonerTemperature: Double
     var stabilizerID: String
     var stabilizerDilutionID: String
+    var wettingAgentID: String
+    var wettingAgentDilutionID: String
     var washAidKey: String
 }
 

@@ -46,6 +46,10 @@ public enum DarkroomCatalog {
         chemicals.filter { $0.role == .washAid }
     }
 
+    public static var wettingAgents: [Chemical] {
+        chemicals.filter { $0.role == .wettingAgent }
+    }
+
     public static func paper(id: String) -> Paper? {
         papers.first { $0.id == id }
     }
@@ -129,6 +133,12 @@ public enum DarkroomCatalog {
             let washAid = resolve(storedWashAid, dilution: session.washAidDilution)
             refreshed.washAid = washAid.chemical
             refreshed.washAidDilution = washAid.dilution
+        }
+
+        if let storedWettingAgent = session.wettingAgent {
+            let wettingAgent = resolve(storedWettingAgent, dilution: session.wettingAgentDilution)
+            refreshed.wettingAgent = wettingAgent.chemical
+            refreshed.wettingAgentDilution = wettingAgent.dilution
         }
 
         return refreshed
