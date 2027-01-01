@@ -2427,6 +2427,86 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
+              "squareMetersPerLiter" : 2
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 2
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+20",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 2
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 2
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+40",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "adox-adostab",
+      "manufacturer" : "ADOX",
+      "name" : "Adostab",
+      "role" : "stabilizer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
               "squareMetersPerLiter" : 1.8
             },
             {
@@ -3159,6 +3239,202 @@
       "manufacturer" : "Moersch",
       "name" : "ATS alkaline",
       "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 2
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 2
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+19",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "moersch-lobostab",
+      "manufacturer" : "Moersch",
+      "name" : "Lobostab",
+      "role" : "stabilizer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 600,
+                "minimum" : 600
+              }
+            }
+          ],
+          "washAid" : {
+            "rinseBefore" : 300,
+            "washAfter" : 300,
+            "washAfterIsForOwnBrandOnly" : true,
+            "washAfterMinimumTemperatureCelsius" : 18
+          }
+        }
+      ],
+      "id" : "ilford-washaid",
+      "manufacturer" : "Ilford",
+      "name" : "WASHAID",
+      "role" : "washAid"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.08
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 180
+              }
+            }
+          ],
+          "washAid" : {
+            "washAfter" : 1200,
+            "washAfterIsForOwnBrandOnly" : false
+          }
+        }
+      ],
+      "id" : "kodak-hypo-clearing-agent",
+      "manufacturer" : "Kodak",
+      "name" : "Hypo Clearing Agent",
+      "role" : "washAid"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 60
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+19",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 60
+              }
+            }
+          ],
+          "washAid" : {
+            "washAfterFactor" : 0.5,
+            "washAfterIsForOwnBrandOnly" : false
+          }
+        }
+      ],
+      "id" : "adox-thio-clear-eco",
+      "manufacturer" : "ADOX",
+      "name" : "Thio-Clear Eco",
+      "role" : "washAid"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 180
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+19",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 300,
+                "minimum" : 300
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "moersch-hca",
+      "manufacturer" : "Moersch",
+      "name" : "HCA",
+      "role" : "washAid"
     }
   ],
   "papers" : [

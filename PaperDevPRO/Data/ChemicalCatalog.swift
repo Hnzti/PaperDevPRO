@@ -6,7 +6,7 @@ import Foundation
 /// the datasheet seal.
 enum ChemicalCatalog {
     static let all: [Chemical] = foma + ilford + kentmere + kodak + adox
-        + rollei + compard + amaloco + moersch
+        + rollei + compard + amaloco + moersch + washAids
 
     /// HARMAN Selenium TDS: after the desired tone, RC 2 min / FB ≥ 30 min
     /// in fresh running water above 5 °C.
@@ -1527,6 +1527,55 @@ enum ChemicalCatalog {
                     ]
                 )
             ]
+        ),
+        // ADOX Adostab (adox.de product page): image-silver stabiliser with wetting agent,
+        // used as the last bath after a thorough wash and not washed out. Dilution 1+20
+        // to 1+40, 120 seconds, 2 m² per litre. No temperature is named (listed at 20 °C).
+        Chemical(
+            id: "adox-adostab",
+            manufacturer: "ADOX",
+            name: "Adostab",
+            role: .stabilizer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+20",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+40",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                    ]
+                )
+            ]
         )
     ]
 
@@ -2011,6 +2060,158 @@ enum ChemicalCatalog {
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 45, maximum: 120)
+                        )
+                    ]
+                )
+            ]
+        ),
+        // MOERSCH Lobostab (moersch-photochemie.de): wetting agent with image-silver
+        // stabiliser, last bath. 1+19, one minute; 500 ml of concentrate treats about
+        // 20 m² of paper = 2 m² per litre of working solution.
+        Chemical(
+            id: "moersch-lobostab",
+            manufacturer: "Moersch",
+            name: "Lobostab",
+            role: .stabilizer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 60)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - Wash aids (tray, fiber-base paper only)
+
+    /// Wash aids go between the fixer and the wash and are for fiber-base paper only,
+    /// so every time rule is a fiber-base rule. `washAid` holds what the maker says
+    /// about the rinse before the bath and the wash after it; where the maker says
+    /// nothing, the paper's own wash time stays.
+    static let washAids: [Chemical] = [
+        // ILFORD WASHAID (ILFORD Technical Information "Washing photographic film &
+        // papers", and "Optimum permanence wash sequence for FB papers"): at 18–24 °C
+        // including the wash water – first wash 5 min, WASHAID 1+4 for 10 min, final
+        // wash 5 min. ILFORD gives the sequence for its own papers and non-hardening
+        // fixers and warns that other makers' papers may need longer, so the 5 minute
+        // wash is applied to ILFORD / HARMAN papers only. No capacity is published.
+        Chemical(
+            id: "ilford-washaid",
+            manufacturer: "Ilford",
+            name: "WASHAID",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 600)
+                        )
+                    ],
+                    washAid: WashAidProcedure(
+                        rinseBefore: 5 * 60,
+                        washAfter: 5 * 60,
+                        washAfterIsForOwnBrandOnly: true,
+                        washAfterMinimumTemperatureCelsius: 18
+                    )
+                )
+            ]
+        ),
+        // KODAK PROFESSIONAL Hypo Clearing Agent (E-103CP): stock diluted 1:4, 10–30 °C,
+        // 2 min single weight, 3 min double weight – every fiber-base paper in the
+        // catalog is double weight. Capacity 21 sheets 8x10 in per litre without a
+        // pre-rinse = 1.08 m². AJ-3: it reduces the wash to 20 minutes for double-weight
+        // papers and is not recommended for RC papers.
+        Chemical(
+            id: "kodak-hypo-clearing-agent",
+            manufacturer: "Kodak",
+            name: "Hypo Clearing Agent",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 180)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.08)
+                    ],
+                    washAid: WashAidProcedure(washAfter: 20 * 60)
+                )
+            ]
+        ),
+        // ADOX Thio-Clear Eco (adox.de product page): 1+19; rinse the fixed print
+        // briefly, bathe 1–2 minutes, then wash half as long as without it.
+        // 60 m² per litre of working solution.
+        Chemical(
+            id: "adox-thio-clear-eco",
+            manufacturer: "ADOX",
+            name: "Thio-Clear Eco",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 60)
+                    ],
+                    washAid: WashAidProcedure(washAfterFactor: 0.5)
+                )
+            ]
+        ),
+        // MOERSCH Wässerungshilfe / HCA (moersch-photochemie.de): papers 1+9 for three
+        // minutes, 1+19 for five. The maker gives no shortened wash and no capacity,
+        // so the paper's own wash time stays.
+        Chemical(
+            id: "moersch-hca",
+            manufacturer: "Moersch",
+            name: "HCA",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 180)
+                        )
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 300)
                         )
                     ]
                 )

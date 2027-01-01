@@ -193,19 +193,29 @@ public enum ProcessPhase: String, CaseIterable, Codable, Hashable, Identifiable,
     case stopBath
     case transferToFixer
     case fixer
+    /// Optional wash aid for fiber-base paper, between the fixer and the wash. The
+    /// rinse comes first only when the maker of the wash aid gives a time for it.
+    case transferToRinse
+    case rinse
+    case transferToWashAid
+    case washAid
     case transferToWash
     case wash
     case transferToToning
     case toning
     case transferToWashAfterToning
     case washAfterToning
+    /// Optional last bath after the final wash; the print is not washed afterwards.
+    case transferToStabilizer
+    case stabilizing
 
     public var id: String { rawValue }
 
     /// Titles shown to the user come from `AppCopy.phaseTitle(_:)`, never from the model.
     public var isTransfer: Bool {
         switch self {
-        case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning, .transferToWashAfterToning:
+        case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning,
+             .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid:
             return true
         default:
             return false
@@ -218,6 +228,11 @@ public enum ChemicalRole: String, Codable, Hashable, CaseIterable, Sendable {
     case stopBath
     case fixer
     case toner
+    /// Image-silver stabiliser: the optional last bath, used after the final wash.
+    case stabilizer
+    /// Wash aid (hypo clearing agent): optional bath for fiber-base paper between
+    /// the fixer and the wash.
+    case washAid
 
     /// Roles a session cannot be built without.
     public static let required: [ChemicalRole] = [.developer, .stopBath, .fixer]
@@ -232,7 +247,39 @@ public enum ChemicalRole: String, Codable, Hashable, CaseIterable, Sendable {
             return .fixer
         case .toner:
             return .toning
+        case .stabilizer:
+            return .stabilizing
+        case .washAid:
+            return .washAid
         }
+    }
+}
+
+/// What the maker of a wash aid says about the steps around its bath.
+public struct WashAidProcedure: Codable, Hashable, Sendable {
+    /// Timed wash in water between the fixer and the bath, when the maker asks for one.
+    public let rinseBefore: TimeInterval?
+    /// Final wash after the bath, in place of the paper's own wash time.
+    public let washAfter: TimeInterval?
+    /// Final wash after the bath as a share of the paper's own wash time (0.5 = half).
+    public let washAfterFactor: Double?
+    /// The maker gives the shortened wash for its own papers only.
+    public let washAfterIsForOwnBrandOnly: Bool
+    /// Coldest wash water the shortened wash is given for.
+    public let washAfterMinimumTemperatureCelsius: Double?
+
+    public init(
+        rinseBefore: TimeInterval? = nil,
+        washAfter: TimeInterval? = nil,
+        washAfterFactor: Double? = nil,
+        washAfterIsForOwnBrandOnly: Bool = false,
+        washAfterMinimumTemperatureCelsius: Double? = nil
+    ) {
+        self.rinseBefore = rinseBefore
+        self.washAfter = washAfter
+        self.washAfterFactor = washAfterFactor
+        self.washAfterIsForOwnBrandOnly = washAfterIsForOwnBrandOnly
+        self.washAfterMinimumTemperatureCelsius = washAfterMinimumTemperatureCelsius
     }
 }
 
@@ -241,6 +288,8 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     public let timeRules: [ProcessingTimeRule]
     public let capacityRules: [ChemicalCapacityRule]
     public let postToningWashRules: [PostToningWashRule]
+    /// Only on a wash aid: the rinse before it and the wash after it.
+    public let washAid: WashAidProcedure?
 
     public var id: String { ratio }
 
@@ -257,16 +306,18 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
         ratio: String,
         timeRules: [ProcessingTimeRule] = [],
         capacityRules: [ChemicalCapacityRule] = [],
-        postToningWashRules: [PostToningWashRule] = []
+        postToningWashRules: [PostToningWashRule] = [],
+        washAid: WashAidProcedure? = nil
     ) {
         self.ratio = ratio
         self.timeRules = timeRules
         self.capacityRules = capacityRules
         self.postToningWashRules = postToningWashRules
+        self.washAid = washAid
     }
 
     private enum CodingKeys: String, CodingKey {
-        case ratio, timeRules, capacityRules, postToningWashRules
+        case ratio, timeRules, capacityRules, postToningWashRules, washAid
     }
 
     public init(from decoder: Decoder) throws {
@@ -278,6 +329,35 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
             [PostToningWashRule].self,
             forKey: .postToningWashRules
         ) ?? []
+        washAid = try container.decodeIfPresent(WashAidProcedure.self, forKey: .washAid)
+    }
+
+    /// Final wash after this wash aid. It is never longer than the paper's own wash,
+    /// and it stays the paper's own wash whenever the maker's shortened time does not
+    /// cover this paper or this water temperature.
+    public func washDurationAfterWashAid(
+        for paper: Paper,
+        waterTemperatureCelsius: Double,
+        chemical: Chemical
+    ) -> TimeInterval {
+        let paperWash = paper.washDuration(for: waterTemperatureCelsius)
+        guard let washAid else { return paperWash }
+
+        if let minimum = washAid.washAfterMinimumTemperatureCelsius, waterTemperatureCelsius < minimum {
+            return paperWash
+        }
+        if washAid.washAfterIsForOwnBrandOnly,
+           !DarkroomBrandFamily.sharesDocumentation(chemical.manufacturer, paper.manufacturer) {
+            return paperWash
+        }
+
+        if let washAfter = washAid.washAfter {
+            return min(paperWash, washAfter)
+        }
+        if let factor = washAid.washAfterFactor {
+            return min(paperWash, (paperWash * factor).rounded())
+        }
+        return paperWash
     }
 
     /// Wash after toning from this dilution's datasheet. `nil` means use the paper wash.
@@ -666,10 +746,12 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
     ///
     /// Vývojka, přerušovač i ustalovač ano, u papíru jakékoli značky: datasheet
     /// chemie udává obecný čas pro RC a baryt. Čas tónovače se drží značky papíru,
-    /// resp. rodiny HARMAN.
+    /// resp. rodiny HARMAN. Stabilizátor chrání stříbro hotového obrazu, na značce
+    /// papíru nezáleží. Pomocná lázeň na praní vyplavuje ustalovač z podložky, také
+    /// bez ohledu na značku.
     func typeRulesApply(to paper: Paper) -> Bool {
         switch role {
-        case .developer, .stopBath, .fixer:
+        case .developer, .stopBath, .fixer, .stabilizer, .washAid:
             return true
         case .toner:
             return DarkroomBrandFamily.sharesDocumentation(manufacturer, paper.manufacturer)
@@ -684,7 +766,7 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
     /// se nabídne bez ní.
     func typeRulesAreDocumented(for paper: Paper) -> Bool {
         switch role {
-        case .stopBath, .fixer:
+        case .stopBath, .fixer, .stabilizer, .washAid:
             return true
         case .developer, .toner:
             return DarkroomBrandFamily.sharesDocumentation(manufacturer, paper.manufacturer)
@@ -833,6 +915,17 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
     public var toningTemperatureCelsius: Double
     public var toningVolumeMilliliters: Int
     public var toningDuration: TimeInterval
+    /// Optional stabiliser bath after the last wash (after toning, when that is on).
+    /// Optional wash aid between the fixer and the wash. Fiber-base paper only:
+    /// on resin-coated paper it is ignored even when switched on.
+    public var isWashAidEnabled: Bool
+    public var washAid: Chemical?
+    public var washAidDilution: ChemicalDilution?
+    public var washAidVolumeMilliliters: Int
+    public var isStabilizingEnabled: Bool
+    public var stabilizer: Chemical?
+    public var stabilizerDilution: ChemicalDilution?
+    public var stabilizerVolumeMilliliters: Int
     public var phaseDurationOverrides: [ProcessPhase: TimeInterval]
 
     public init(
@@ -867,6 +960,14 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         toningTemperatureCelsius: Double = 25,
         toningVolumeMilliliters: Int = 5_000,
         toningDuration: TimeInterval = 300,
+        isStabilizingEnabled: Bool = false,
+        stabilizer: Chemical? = nil,
+        stabilizerDilution: ChemicalDilution? = nil,
+        stabilizerVolumeMilliliters: Int = 1_000,
+        isWashAidEnabled: Bool = false,
+        washAid: Chemical? = nil,
+        washAidDilution: ChemicalDilution? = nil,
+        washAidVolumeMilliliters: Int = 1_000,
         phaseDurationOverrides: [ProcessPhase: TimeInterval] = [:]
     ) {
         self.id = id
@@ -902,6 +1003,14 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         self.toningTemperatureCelsius = toningTemperatureCelsius
         self.toningVolumeMilliliters = toningVolumeMilliliters
         self.toningDuration = toningDuration
+        self.isStabilizingEnabled = isStabilizingEnabled
+        self.stabilizer = stabilizer
+        self.stabilizerDilution = stabilizerDilution
+        self.stabilizerVolumeMilliliters = stabilizerVolumeMilliliters
+        self.isWashAidEnabled = isWashAidEnabled
+        self.washAid = washAid
+        self.washAidDilution = washAidDilution
+        self.washAidVolumeMilliliters = washAidVolumeMilliliters
         self.phaseDurationOverrides = phaseDurationOverrides
     }
 
@@ -913,6 +1022,10 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         if !isTestStripWashEnabled {
             copy.isToningEnabled = false
         }
+        // A test strip is thrown away: protecting its silver for decades is pointless,
+        // and so is washing it to archival standard.
+        copy.isStabilizingEnabled = false
+        copy.isWashAidEnabled = false
         return copy
     }
 
@@ -928,6 +1041,8 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         case transferAfterWashDuration, transferAfterToningDuration
         case washTemperatureCelsius, isToningEnabled, isToningManualContinue, toner, tonerDilution
         case toningTemperatureCelsius, toningVolumeMilliliters, toningDuration
+        case isStabilizingEnabled, stabilizer, stabilizerDilution, stabilizerVolumeMilliliters
+        case isWashAidEnabled, washAid, washAidDilution, washAidVolumeMilliliters
         case phaseDurationOverrides
     }
 
@@ -969,6 +1084,16 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         toningTemperatureCelsius = try container.decodeIfPresent(Double.self, forKey: .toningTemperatureCelsius) ?? 25
         toningVolumeMilliliters = try container.decodeIfPresent(Int.self, forKey: .toningVolumeMilliliters) ?? 5_000
         toningDuration = try container.decodeIfPresent(TimeInterval.self, forKey: .toningDuration) ?? 300
+        isStabilizingEnabled = try container.decodeIfPresent(Bool.self, forKey: .isStabilizingEnabled) ?? false
+        stabilizer = try container.decodeIfPresent(Chemical.self, forKey: .stabilizer)
+        stabilizerDilution = try container.decodeIfPresent(ChemicalDilution.self, forKey: .stabilizerDilution)
+        stabilizerVolumeMilliliters = try container.decodeIfPresent(Int.self, forKey: .stabilizerVolumeMilliliters)
+            ?? 1_000
+        isWashAidEnabled = try container.decodeIfPresent(Bool.self, forKey: .isWashAidEnabled) ?? false
+        washAid = try container.decodeIfPresent(Chemical.self, forKey: .washAid)
+        washAidDilution = try container.decodeIfPresent(ChemicalDilution.self, forKey: .washAidDilution)
+        washAidVolumeMilliliters = try container.decodeIfPresent(Int.self, forKey: .washAidVolumeMilliliters)
+            ?? 1_000
         phaseDurationOverrides = try container.decodeIfPresent(
             [ProcessPhase: TimeInterval].self,
             forKey: .phaseDurationOverrides
@@ -1028,6 +1153,47 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         ]
 
         if includeWash {
+            let washAidBath = forTestStrip ? nil : activeWashAid
+
+            if let washAidBath {
+                if let rinse = washAidBath.dilution.washAid?.rinseBefore {
+                    phases.append(
+                        TimedProcessPhase(
+                            phase: .transferToRinse,
+                            duration: duration(for: .transferToRinse, defaultDuration: transferAfterFixerDuration)
+                        )
+                    )
+                    phases.append(
+                        TimedProcessPhase(
+                            phase: .rinse,
+                            duration: duration(for: .rinse, defaultDuration: rinse)
+                        )
+                    )
+                }
+
+                phases.append(
+                    TimedProcessPhase(
+                        phase: .transferToWashAid,
+                        duration: duration(for: .transferToWashAid, defaultDuration: transferAfterFixerDuration)
+                    )
+                )
+                phases.append(
+                    TimedProcessPhase(
+                        phase: .washAid,
+                        duration: duration(
+                            for: .washAid,
+                            defaultDuration: washAidBath.dilution
+                                .timeRange(
+                                    for: paper,
+                                    temperatureCelsius: Self.washAidTemperatureCelsius,
+                                    chemical: washAidBath.chemical
+                                )
+                                .recommended
+                        )
+                    )
+                )
+            }
+
             phases.append(
                 TimedProcessPhase(
                     phase: .transferToWash,
@@ -1037,7 +1203,16 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
             phases.append(
                 TimedProcessPhase(
                     phase: .wash,
-                    duration: duration(for: .wash, defaultDuration: paper.washDuration(for: washTemperatureCelsius))
+                    duration: duration(
+                        for: .wash,
+                        defaultDuration: washAidBath.map {
+                            $0.dilution.washDurationAfterWashAid(
+                                for: paper,
+                                waterTemperatureCelsius: washTemperatureCelsius,
+                                chemical: $0.chemical
+                            )
+                        } ?? paper.washDuration(for: washTemperatureCelsius)
+                    )
                 )
             )
 
@@ -1074,9 +1249,50 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
                     )
                 )
             }
+
+            // Always last: the print goes from the final wash into the stabiliser and is
+            // not washed again.
+            if isStabilizingEnabled, let stabilizer, let stabilizerDilution {
+                phases.append(
+                    TimedProcessPhase(
+                        phase: .transferToStabilizer,
+                        duration: duration(for: .transferToStabilizer, defaultDuration: transferAfterWashDuration)
+                    )
+                )
+                phases.append(
+                    TimedProcessPhase(
+                        phase: .stabilizing,
+                        duration: duration(
+                            for: .stabilizing,
+                            defaultDuration: stabilizerDilution
+                                .timeRange(
+                                    for: paper,
+                                    temperatureCelsius: Self.stabilizerTemperatureCelsius,
+                                    chemical: stabilizer
+                                )
+                                .recommended
+                        )
+                    )
+                )
+            }
         }
 
         return phases
+    }
+
+    /// Makers give one stabilising time with no temperature; rules are listed at 20 °C.
+    public static let stabilizerTemperatureCelsius: Double = 20
+
+    /// Wash-aid times are given for the whole working range; rules are listed at 20 °C.
+    public static let washAidTemperatureCelsius: Double = 20
+
+    /// The wash aid that really takes part: switched on, chosen, and the paper is
+    /// fiber-base. Resin-coated paper washes in minutes and makers advise against it.
+    public var activeWashAid: (chemical: Chemical, dilution: ChemicalDilution)? {
+        guard isWashAidEnabled, paper.type == .fiberBased, let washAid, let washAidDilution else {
+            return nil
+        }
+        return (washAid, washAidDilution)
     }
 
     /// Datasheet time for the chosen toner/dilution/paper/temperature.

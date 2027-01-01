@@ -375,6 +375,140 @@ final class DarkroomCatalogTests: XCTestCase {
         }
     }
 
+    /// Wash aids are for fiber-base paper only: every rule is a fiber-base rule, the
+    /// bath time has the seal on any brand, and resin-coated paper is not offered one.
+    func testWashAidsAreFiberBaseOnlyAndMatchTheirSources() throws {
+        XCTAssertEqual(
+            Set(DarkroomCatalog.washAids.map(\.id)),
+            ["ilford-washaid", "kodak-hypo-clearing-agent", "adox-thio-clear-eco", "moersch-hca"]
+        )
+        XCTAssertEqual(ChemicalRole.washAid.phase, .washAid)
+        XCTAssertFalse(ChemicalRole.required.contains(.washAid))
+
+        let expected: [(id: String, ratio: String, seconds: TimeInterval)] = [
+            ("ilford-washaid", "1+4", 600),
+            ("kodak-hypo-clearing-agent", "1+4", 180),
+            ("adox-thio-clear-eco", "1+19", 90),
+            ("moersch-hca", "1+9", 180),
+            ("moersch-hca", "1+19", 300)
+        ]
+        XCTAssertEqual(DarkroomCatalog.washAids.flatMap(\.dilutions).count, expected.count)
+
+        for entry in expected {
+            let washAid = try XCTUnwrap(DarkroomCatalog.chemical(id: entry.id))
+            let dilution = try XCTUnwrap(washAid.dilutions.first { $0.ratio == entry.ratio })
+            XCTAssertTrue(dilution.timeRules.allSatisfy { $0.paperType == .fiberBased && $0.paperID == nil })
+            XCTAssertTrue(dilution.capacityRules.allSatisfy { $0.paperType == .fiberBased })
+
+            for paper in DarkroomCatalog.papers {
+                let label = "\(entry.id) \(entry.ratio) \(paper.id)"
+                let temperature = DevelopmentSession.washAidTemperatureCelsius
+
+                guard paper.type == .fiberBased else {
+                    XCTAssertFalse(dilution.isApplicable(for: paper, chemical: washAid), label)
+                    XCTAssertFalse(washAid.isApplicable(for: paper), label)
+                    continue
+                }
+
+                XCTAssertEqual(
+                    dilution.timeRange(for: paper, temperatureCelsius: temperature, chemical: washAid).recommended,
+                    entry.seconds,
+                    label
+                )
+                XCTAssertTrue(washAid.isApplicable(for: paper), label)
+                XCTAssertTrue(
+                    dilution.isDocumented(for: paper, temperatureCelsius: temperature, chemical: washAid),
+                    label
+                )
+                // Whatever the maker says, the wash is never longer than the paper's own.
+                for water in [8.0, 15, 20, 24] {
+                    XCTAssertLessThanOrEqual(
+                        dilution.washDurationAfterWashAid(
+                            for: paper,
+                            waterTemperatureCelsius: water,
+                            chemical: washAid
+                        ),
+                        paper.washDuration(for: water),
+                        label
+                    )
+                }
+            }
+        }
+
+        // Kodak E-103CP: 21 sheets 8x10 in per litre without a pre-rinse.
+        let kodak = try XCTUnwrap(DarkroomCatalog.chemical(id: "kodak-hypo-clearing-agent"))
+        XCTAssertEqual(
+            try XCTUnwrap(kodak.dilutions.first?.capacityRules.first).squareMetersPerLiter,
+            21 * 0.2032 * 0.254,
+            accuracy: 0.01
+        )
+        // Only ILFORD asks for a timed wash before the bath.
+        XCTAssertEqual(
+            DarkroomCatalog.washAids.filter { $0.dilutions.contains { $0.washAid?.rinseBefore != nil } }.map(\.id),
+            ["ilford-washaid"]
+        )
+    }
+
+    /// No other kind of chemistry carries a wash-aid procedure.
+    func testOnlyWashAidsCarryAWashAidProcedure() {
+        for chemical in DarkroomCatalog.chemicals where chemical.role != .washAid {
+            XCTAssertTrue(chemical.dilutions.allSatisfy { $0.washAid == nil }, chemical.id)
+        }
+    }
+
+    /// Stabilisers (maker pages): ADOX Adostab 1+20 to 1+40 for 120 s, Moersch Lobostab
+    /// 1+19 for one minute, both 2 m² per litre. They protect the finished silver image,
+    /// so the time and the seal hold for every paper, RC or fiber-base, of any brand.
+    func testStabilizersMatchTheirSourcesForEveryPaper() throws {
+        XCTAssertEqual(Set(DarkroomCatalog.stabilizers.map(\.id)), ["adox-adostab", "moersch-lobostab"])
+        XCTAssertEqual(ChemicalRole.stabilizer.phase, .stabilizing)
+        XCTAssertFalse(ChemicalRole.required.contains(.stabilizer))
+
+        let expected: [(id: String, ratio: String, seconds: TimeInterval)] = [
+            ("adox-adostab", "1+20", 120),
+            ("adox-adostab", "1+40", 120),
+            ("moersch-lobostab", "1+19", 60)
+        ]
+
+        for entry in expected {
+            let stabilizer = try XCTUnwrap(DarkroomCatalog.chemical(id: entry.id))
+            XCTAssertEqual(stabilizer.role, .stabilizer)
+            let dilution = try XCTUnwrap(stabilizer.dilutions.first { $0.ratio == entry.ratio })
+
+            for paper in DarkroomCatalog.papers {
+                let label = "\(entry.id) \(entry.ratio) \(paper.id)"
+                let time = dilution.timeRange(
+                    for: paper,
+                    temperatureCelsius: DevelopmentSession.stabilizerTemperatureCelsius,
+                    chemical: stabilizer
+                )
+
+                XCTAssertEqual(time.recommended, entry.seconds, label)
+                XCTAssertTrue(stabilizer.isApplicable(for: paper), label)
+                XCTAssertTrue(
+                    dilution.isDocumented(
+                        for: paper,
+                        temperatureCelsius: DevelopmentSession.stabilizerTemperatureCelsius,
+                        chemical: stabilizer
+                    ),
+                    label
+                )
+            }
+
+            XCTAssertEqual(Set(dilution.capacityRules.map(\.squareMetersPerLiter)), [2.0], entry.id)
+        }
+    }
+
+    /// A stabiliser must never turn up among the baths a session cannot start without.
+    func testDefaultSessionHasNoStabilizerAmongRequiredBaths() {
+        let session = DarkroomCatalog.defaultSession
+
+        for chemical in [session.developer, session.stopBath, session.fixer] {
+            XCTAssertNotEqual(chemical.role, .stabilizer)
+        }
+        XCTAssertNil(session.stabilizer)
+    }
+
     /// HARMAN Selenium TDS: 1+3 is visual toning (25× 8×10" / L), 1+20 is 2–4 min
     /// archival protection. The toner is for all RC and FB papers.
     func testHarmanSeleniumMatchesDatasheet() throws {

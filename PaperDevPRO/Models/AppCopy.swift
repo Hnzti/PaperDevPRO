@@ -233,6 +233,24 @@ struct AppCopy {
     var pickStopBathTemperature: String { t("pickStopBathTemperature") }
     var pickStopBathVolume: String { t("pickStopBathVolume") }
     var pickToner: String { t("pickToner") }
+    var pickStabilizer: String { t("pickStabilizer") }
+    var pickStabilizerDilution: String { t("pickStabilizerDilution") }
+    var pickStabilizerVolume: String { t("pickStabilizerVolume") }
+    var pickStabilizingTime: String { t("pickStabilizingTime") }
+    var pickProcessTransferToStabilizerTime: String { t("pickProcessTransferToStabilizerTime") }
+    var processTransferToStabilizer: String { t("processTransferToStabilizer") }
+    var sectionStabilizing: String { t("sectionStabilizing") }
+    var stabilizerNoWashNote: String { t("stabilizerNoWashNote") }
+    var sectionWashAid: String { t("sectionWashAid") }
+    var pickWashAidDilution: String { t("pickWashAidDilution") }
+    var pickWashAidVolume: String { t("pickWashAidVolume") }
+    var pickWashAidTime: String { t("pickWashAidTime") }
+    var pickRinseTime: String { t("pickRinseTime") }
+    var phaseRinse: String { t("phaseRinse") }
+    var processTransferToWashAid: String { t("processTransferToWashAid") }
+    var processTransferToRinse: String { t("processTransferToRinse") }
+    var rowWashAfterWashAid: String { t("rowWashAfterWashAid") }
+    var washAidRinseNote: String { t("washAidRinseNote") }
     var pickTonerDilution: String { t("pickTonerDilution") }
     var pickTonerVolume: String { t("pickTonerVolume") }
     var pickToningBathTemperature: String { t("pickToningBathTemperature") }
@@ -342,12 +360,16 @@ struct AppCopy {
     func phaseTitle(_ phase: ProcessPhase) -> String {
         switch phase {
         case .developer: return t("phaseDeveloper")
-        case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning, .transferToWashAfterToning:
+        case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning,
+             .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid:
             return t("phaseTransfer")
         case .stopBath: return t("phaseStopBath")
         case .fixer: return t("phaseFixer")
         case .wash, .washAfterToning: return t("phaseWash")
         case .toning: return t("phaseToning")
+        case .stabilizing: return t("phaseStabilizing")
+        case .rinse: return t("phaseRinse")
+        case .washAid: return t("phaseWashAid")
         }
     }
 
