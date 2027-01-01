@@ -704,6 +704,201 @@ final class DarkroomModelTests: XCTestCase {
         XCTAssertEqual(refreshed.resolvedPhases().last?.duration, 120)
     }
 
+    /// The wetting agent is the optional final rinse: after the last wash, nothing after it.
+    func testWettingAgentIsTheFinalRinseAfterTheLastWash() throws {
+        var session = DarkroomCatalog.defaultSession
+        let wettingAgent = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = wettingAgent
+        session.wettingAgentDilution = wettingAgent.preferredDilution(for: session.paper)
+        session.transferAfterWashDuration = 12
+
+        let phases = session.resolvedPhases()
+        XCTAssertEqual(phases.map(\.phase).suffix(3), [.wash, .transferToWettingAgent, .wettingAgent])
+        XCTAssertEqual(phases[phases.count - 2].duration, 12)
+        // ILFORD prints no figure ("a few seconds, the time is not critical"), so
+        // the rinse waits for a tap instead of counting down an invented time.
+        XCTAssertEqual(phases[phases.count - 1].duration, 0)
+        XCTAssertTrue(phases[phases.count - 1].requiresManualContinue)
+        XCTAssertTrue(ProcessPhase.transferToWettingAgent.isTransfer)
+        XCTAssertFalse(ProcessPhase.wettingAgent.isTransfer)
+    }
+
+    func testWettingAgentFollowsTheWashAfterToning() throws {
+        var session = DarkroomCatalog.defaultSession
+        session.paper = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-rc-deluxe"))
+        let toner = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-harman-selenium"))
+        session.isToningEnabled = true
+        session.toner = toner
+        session.tonerDilution = try XCTUnwrap(toner.dilutions.first { $0.ratio == "1+20" })
+        let wettingAgent = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = wettingAgent
+        session.wettingAgentDilution = wettingAgent.dilutions.first
+
+        XCTAssertEqual(session.resolvedPhases().map(\.phase).suffix(4), [
+            .transferToWashAfterToning,
+            .washAfterToning,
+            .transferToWettingAgent,
+            .wettingAgent
+        ])
+    }
+
+    /// A stabiliser stays in the print and is a wetting agent itself, so it wins: the
+    /// wetting agent is neither timed nor counted as used.
+    func testWettingAgentIsLeftOutWhenAStabilizerIsUsed() throws {
+        var session = DarkroomCatalog.defaultSession
+        let wettingAgent = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = wettingAgent
+        session.wettingAgentDilution = wettingAgent.dilutions.first
+        XCTAssertNotNil(session.activeWettingAgent)
+
+        let stabilizer = try XCTUnwrap(DarkroomCatalog.chemical(id: "adox-adostab"))
+        session.isStabilizingEnabled = true
+        session.stabilizer = stabilizer
+        session.stabilizerDilution = stabilizer.dilutions.first
+
+        XCTAssertNil(session.activeWettingAgent)
+        let phases = session.resolvedPhases().map(\.phase)
+        XCTAssertFalse(phases.contains(.transferToWettingAgent))
+        XCTAssertFalse(phases.contains(.wettingAgent))
+        XCTAssertEqual(phases.last, .stabilizing)
+
+        // A stabiliser that is switched on but not chosen does not run, so it does not
+        // push the wetting agent out either.
+        session.stabilizer = nil
+        XCTAssertNotNil(session.activeWettingAgent)
+        XCTAssertEqual(session.resolvedPhases().last?.phase, .wettingAgent)
+    }
+
+    func testWettingAgentIsOffByDefaultAndNeedsAChemical() throws {
+        var session = DarkroomCatalog.defaultSession
+        XCTAssertFalse(session.isWettingAgentEnabled)
+        XCTAssertFalse(session.resolvedPhases().map(\.phase).contains(.wettingAgent))
+
+        session.isWettingAgentEnabled = true
+        XCTAssertNil(session.activeWettingAgent)
+        XCTAssertFalse(session.resolvedPhases().map(\.phase).contains(.wettingAgent))
+    }
+
+    /// A time of the user's own turns the rinse into a countdown; set back to zero
+    /// it waits for a tap again.
+    func testWettingAgentCountsDownOnlyWithATimeOfTheUsersOwn() throws {
+        var session = DarkroomCatalog.defaultSession
+        let wettingAgent = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = wettingAgent
+        session.wettingAgentDilution = wettingAgent.dilutions.first
+        session.phaseDurationOverrides[.wettingAgent] = 30
+
+        var last = try XCTUnwrap(session.resolvedPhases().last)
+        XCTAssertEqual(last.phase, .wettingAgent)
+        XCTAssertEqual(last.duration, 30)
+        XCTAssertFalse(last.requiresManualContinue)
+
+        session.phaseDurationOverrides[.wettingAgent] = 0
+        last = try XCTUnwrap(session.resolvedPhases().last)
+        XCTAssertEqual(last.phase, .wettingAgent)
+        XCTAssertTrue(last.requiresManualContinue)
+    }
+
+    /// A wetting agent whose maker does print a time runs on that time.
+    func testWettingAgentWithAPrintedTimeCountsDown() throws {
+        var session = DarkroomCatalog.defaultSession
+        let timed = ChemicalDilution(
+            ratio: "1+100",
+            timeRules: [
+                ProcessingTimeRule(paperType: .resinCoated, temperatureCelsius: 20, timeRange: TimeRange(seconds: 45)),
+                ProcessingTimeRule(paperType: .fiberBased, temperatureCelsius: 20, timeRange: TimeRange(seconds: 45))
+            ]
+        )
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = Chemical(
+            id: "test-wetting-agent",
+            manufacturer: "Test",
+            name: "Timed",
+            role: .wettingAgent,
+            dilutions: [timed]
+        )
+        session.wettingAgentDilution = timed
+
+        let last = try XCTUnwrap(session.resolvedPhases().last)
+        XCTAssertEqual(last.duration, 45)
+        XCTAssertFalse(last.requiresManualContinue)
+    }
+
+    /// A test strip is thrown away, so it gets no final rinse, with or without its wash.
+    func testTestStripNeverGetsAWettingAgent() throws {
+        var session = DarkroomCatalog.defaultSession
+        let wettingAgent = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = wettingAgent
+        session.wettingAgentDilution = wettingAgent.dilutions.first
+
+        for washEnabled in [false, true] {
+            session.isTestStripWashEnabled = washEnabled
+            let strip = session.testStripRunSession()
+            XCTAssertFalse(strip.isWettingAgentEnabled)
+            XCTAssertFalse(strip.resolvedPhases(forTestStrip: true).map(\.phase).contains(.wettingAgent))
+        }
+    }
+
+    /// Presets saved before the wetting agent existed have none of its keys.
+    func testSessionWithoutWettingAgentKeysDecodesWithItOff() throws {
+        var session = DarkroomCatalog.defaultSession
+        let wettingAgent = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = wettingAgent
+        session.wettingAgentDilution = wettingAgent.dilutions.first
+        session.wettingAgentVolumeMilliliters = 2_000
+
+        let data = try JSONEncoder().encode(session)
+        let roundTrip = try JSONDecoder().decode(DevelopmentSession.self, from: data)
+        XCTAssertEqual(roundTrip, session)
+
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for key in [
+            "isWettingAgentEnabled", "wettingAgent", "wettingAgentDilution", "wettingAgentVolumeMilliliters"
+        ] {
+            XCTAssertNotNil(object.removeValue(forKey: key), key)
+        }
+        let old = try JSONDecoder().decode(
+            DevelopmentSession.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+        XCTAssertFalse(old.isWettingAgentEnabled)
+        XCTAssertNil(old.wettingAgent)
+        XCTAssertNil(old.wettingAgentDilution)
+        XCTAssertEqual(old.wettingAgentVolumeMilliliters, 1_000)
+    }
+
+    func testRefreshedSessionRebindsTheWettingAgentToTheCatalog() throws {
+        var session = DarkroomCatalog.defaultSession
+        let current = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfotol"))
+        let staleDilution = ChemicalDilution(
+            ratio: "1+200",
+            timeRules: [
+                ProcessingTimeRule(paperType: .resinCoated, temperatureCelsius: 20, timeRange: TimeRange(seconds: 999)),
+                ProcessingTimeRule(paperType: .fiberBased, temperatureCelsius: 20, timeRange: TimeRange(seconds: 999))
+            ]
+        )
+        session.isWettingAgentEnabled = true
+        session.wettingAgent = Chemical(
+            id: current.id,
+            manufacturer: current.manufacturer,
+            name: current.name,
+            role: .wettingAgent,
+            dilutions: [staleDilution]
+        )
+        session.wettingAgentDilution = staleDilution
+
+        let refreshed = DarkroomCatalog.refreshed(session)
+        XCTAssertEqual(refreshed.wettingAgent, current)
+        XCTAssertEqual(refreshed.wettingAgentDilution, current.dilutions.first)
+        XCTAssertEqual(refreshed.resolvedPhases().last?.requiresManualContinue, true)
+    }
+
     func testPaperRunWithoutToningDoesNotAddToningPhases() {
         let session = DarkroomCatalog.defaultSession
         XCTAssertFalse(session.isToningEnabled)

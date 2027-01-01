@@ -213,6 +213,11 @@ public enum ProcessPhase: String, CaseIterable, Codable, Hashable, Identifiable,
     /// Optional last bath after the final wash; the print is not washed afterwards.
     case transferToStabilizer
     case stabilizing
+    /// Optional final rinse in a wetting agent after the last wash, just before
+    /// drying. Left out when a stabiliser is used: that bath is the last one and
+    /// the stabilisers in the catalog already contain a wetting agent.
+    case transferToWettingAgent
+    case wettingAgent
 
     public var id: String { rawValue }
 
@@ -221,7 +226,7 @@ public enum ProcessPhase: String, CaseIterable, Codable, Hashable, Identifiable,
         switch self {
         case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning,
              .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid,
-             .transferToBleach, .transferToWashAfterBleach:
+             .transferToBleach, .transferToWashAfterBleach, .transferToWettingAgent:
             return true
         default:
             return false
@@ -239,6 +244,8 @@ public enum ChemicalRole: String, Codable, Hashable, CaseIterable, Sendable {
     /// Wash aid (hypo clearing agent): optional bath for fiber-base paper between
     /// the fixer and the wash.
     case washAid
+    /// Wetting agent: optional final rinse after the last wash, before drying.
+    case wettingAgent
 
     /// Roles a session cannot be built without.
     public static let required: [ChemicalRole] = [.developer, .stopBath, .fixer]
@@ -257,6 +264,8 @@ public enum ChemicalRole: String, Codable, Hashable, CaseIterable, Sendable {
             return .stabilizing
         case .washAid:
             return .washAid
+        case .wettingAgent:
+            return .wettingAgent
         }
     }
 }
@@ -865,10 +874,11 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
     /// chemie udává obecný čas pro RC a baryt. Čas tónovače se drží značky papíru,
     /// resp. rodiny HARMAN. Stabilizátor chrání stříbro hotového obrazu, na značce
     /// papíru nezáleží. Pomocná lázeň na praní vyplavuje ustalovač z podložky, také
-    /// bez ohledu na značku.
+    /// bez ohledu na značku. Smáčedlo jen snižuje povrchové napětí vody na hotové
+    /// fotografii, na značce papíru také nezáleží.
     func typeRulesApply(to paper: Paper) -> Bool {
         switch role {
-        case .developer, .stopBath, .fixer, .stabilizer, .washAid:
+        case .developer, .stopBath, .fixer, .stabilizer, .washAid, .wettingAgent:
             return true
         case .toner:
             return DarkroomBrandFamily.sharesDocumentation(manufacturer, paper.manufacturer)
@@ -883,7 +893,7 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
     /// se nabídne bez ní.
     func typeRulesAreDocumented(for paper: Paper) -> Bool {
         switch role {
-        case .stopBath, .fixer, .stabilizer, .washAid:
+        case .stopBath, .fixer, .stabilizer, .washAid, .wettingAgent:
             return true
         case .developer, .toner:
             return DarkroomBrandFamily.sharesDocumentation(manufacturer, paper.manufacturer)
@@ -918,6 +928,12 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
             $0.isApplicable(for: paper, chemical: self)
         }) {
             return true
+        }
+
+        // Smáčedlo nemá tištěný čas („pár sekund“) a jen snižuje povrchové napětí
+        // oplachové vody, takže se hodí k papíru jakékoli značky i podložky.
+        if role == .wettingAgent {
+            return !dilutions.isEmpty
         }
 
         // Tónovač s vydatností nebo časem podle typu papíru je použitelný
@@ -1043,6 +1059,12 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
     public var stabilizer: Chemical?
     public var stabilizerDilution: ChemicalDilution?
     public var stabilizerVolumeMilliliters: Int
+    /// Optional final rinse in a wetting agent after the last wash. Ignored while a
+    /// stabiliser is in use, see `activeWettingAgent`.
+    public var isWettingAgentEnabled: Bool
+    public var wettingAgent: Chemical?
+    public var wettingAgentDilution: ChemicalDilution?
+    public var wettingAgentVolumeMilliliters: Int
     public var phaseDurationOverrides: [ProcessPhase: TimeInterval]
 
     public init(
@@ -1085,6 +1107,10 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         washAid: Chemical? = nil,
         washAidDilution: ChemicalDilution? = nil,
         washAidVolumeMilliliters: Int = 1_000,
+        isWettingAgentEnabled: Bool = false,
+        wettingAgent: Chemical? = nil,
+        wettingAgentDilution: ChemicalDilution? = nil,
+        wettingAgentVolumeMilliliters: Int = 1_000,
         phaseDurationOverrides: [ProcessPhase: TimeInterval] = [:]
     ) {
         self.id = id
@@ -1128,6 +1154,10 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         self.washAid = washAid
         self.washAidDilution = washAidDilution
         self.washAidVolumeMilliliters = washAidVolumeMilliliters
+        self.isWettingAgentEnabled = isWettingAgentEnabled
+        self.wettingAgent = wettingAgent
+        self.wettingAgentDilution = wettingAgentDilution
+        self.wettingAgentVolumeMilliliters = wettingAgentVolumeMilliliters
         self.phaseDurationOverrides = phaseDurationOverrides
     }
 
@@ -1143,6 +1173,7 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         // and so is washing it to archival standard.
         copy.isStabilizingEnabled = false
         copy.isWashAidEnabled = false
+        copy.isWettingAgentEnabled = false
         return copy
     }
 
@@ -1160,6 +1191,7 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         case toningTemperatureCelsius, toningVolumeMilliliters, toningDuration
         case isStabilizingEnabled, stabilizer, stabilizerDilution, stabilizerVolumeMilliliters
         case isWashAidEnabled, washAid, washAidDilution, washAidVolumeMilliliters
+        case isWettingAgentEnabled, wettingAgent, wettingAgentDilution, wettingAgentVolumeMilliliters
         case phaseDurationOverrides
     }
 
@@ -1211,6 +1243,13 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
         washAidDilution = try container.decodeIfPresent(ChemicalDilution.self, forKey: .washAidDilution)
         washAidVolumeMilliliters = try container.decodeIfPresent(Int.self, forKey: .washAidVolumeMilliliters)
             ?? 1_000
+        isWettingAgentEnabled = try container.decodeIfPresent(Bool.self, forKey: .isWettingAgentEnabled) ?? false
+        wettingAgent = try container.decodeIfPresent(Chemical.self, forKey: .wettingAgent)
+        wettingAgentDilution = try container.decodeIfPresent(ChemicalDilution.self, forKey: .wettingAgentDilution)
+        wettingAgentVolumeMilliliters = try container.decodeIfPresent(
+            Int.self,
+            forKey: .wettingAgentVolumeMilliliters
+        ) ?? 1_000
         phaseDurationOverrides = try container.decodeIfPresent(
             [ProcessPhase: TimeInterval].self,
             forKey: .phaseDurationOverrides
@@ -1439,6 +1478,28 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
                     )
                 )
             }
+
+            // The final rinse before drying. Never together with a stabiliser, which
+            // has to stay in the print and is not rinsed.
+            if let wettingBath = forTestStrip ? nil : activeWettingAgent {
+                phases.append(
+                    TimedProcessPhase(
+                        phase: .transferToWettingAgent,
+                        duration: duration(for: .transferToWettingAgent, defaultDuration: transferAfterWashDuration)
+                    )
+                )
+                // Makers print no time for the rinse ("a few seconds, the time is not
+                // critical"), so without a time of the user's own the step waits for
+                // a tap instead of counting down a number nobody printed.
+                let seconds = wettingAgentDuration(for: wettingBath)
+                phases.append(
+                    TimedProcessPhase(
+                        phase: .wettingAgent,
+                        duration: seconds ?? 0,
+                        requiresManualContinue: seconds == nil
+                    )
+                )
+            }
         }
 
         return phases
@@ -1449,6 +1510,45 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
 
     /// Wash-aid times are given for the whole working range; rules are listed at 20 °C.
     public static let washAidTemperatureCelsius: Double = 20
+
+    /// Makers give no temperature for the final rinse; rules are listed at 20 °C.
+    public static let wettingAgentTemperatureCelsius: Double = 20
+
+    /// Time in the wetting agent: the user's own time when one is set, else the
+    /// maker's printed time. `nil` when neither exists, which is the case for a
+    /// rinse documented only as "a few seconds".
+    private func wettingAgentDuration(
+        for bath: (chemical: Chemical, dilution: ChemicalDilution)
+    ) -> TimeInterval? {
+        if let manual = phaseDurationOverrides[.wettingAgent], manual > 0 {
+            return manual
+        }
+        guard !bath.dilution.timeRules.isEmpty else {
+            return nil
+        }
+        return bath.dilution
+            .timeRange(
+                for: paper,
+                temperatureCelsius: Self.wettingAgentTemperatureCelsius,
+                chemical: bath.chemical
+            )
+            .recommended
+    }
+
+    /// True when the stabiliser bath really takes part: switched on and chosen.
+    public var isStabilizerActive: Bool {
+        isStabilizingEnabled && stabilizer != nil && stabilizerDilution != nil
+    }
+
+    /// The wetting agent that really takes part: switched on, chosen, and no
+    /// stabiliser in use. A stabiliser is the last bath and must not be rinsed out,
+    /// and ADOX Adostab and Moersch Lobostab are wetting agents themselves.
+    public var activeWettingAgent: (chemical: Chemical, dilution: ChemicalDilution)? {
+        guard isWettingAgentEnabled, !isStabilizerActive, let wettingAgent, let wettingAgentDilution else {
+            return nil
+        }
+        return (wettingAgent, wettingAgentDilution)
+    }
 
     /// The wash aid that really takes part: switched on, chosen, and the paper is
     /// fiber-base. Resin-coated paper washes in minutes and makers advise against it.

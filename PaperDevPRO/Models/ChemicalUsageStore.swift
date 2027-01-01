@@ -105,6 +105,10 @@ final class ChemicalUsageStore: ObservableObject {
             baths.append((stabilizer, stabilizerDilution))
         }
 
+        if let wettingAgent = session.activeWettingAgent {
+            baths.append((wettingAgent.chemical, wettingAgent.dilution))
+        }
+
         return baths
     }
 

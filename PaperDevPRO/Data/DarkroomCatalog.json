@@ -3509,6 +3509,26 @@
       "manufacturer" : "Moersch",
       "name" : "HCA",
       "role" : "washAid"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+200",
+          "timeRules" : [
+
+          ]
+        }
+      ],
+      "id" : "ilford-ilfotol",
+      "manufacturer" : "Ilford",
+      "name" : "ILFOTOL",
+      "role" : "wettingAgent"
     }
   ],
   "papers" : [
