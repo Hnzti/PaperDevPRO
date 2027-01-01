@@ -354,9 +354,26 @@ final class DarkroomModelTests: XCTestCase {
         XCTAssertFalse(ProcessPhase.rinse.isTransfer)
     }
 
-    /// ILFORD's sequence for its own fiber-base papers: wash 5, WASHAID 10, wash 5.
+    private func withFixer(
+        _ session: DevelopmentSession,
+        fixerID: String,
+        ratio: String
+    ) throws -> DevelopmentSession {
+        var session = session
+        let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: fixerID))
+        session.fixer = fixer
+        session.fixerDilution = try XCTUnwrap(fixer.dilutions.first { $0.ratio == ratio })
+        return session
+    }
+
+    /// ILFORD's standard sequence for its own fiber-base papers: wash 5, WASHAID 10,
+    /// final wash 20 (technical information "ILFOSTOP, ILFOTOL, WASHAID").
     func testIlfordWashaidAddsTheFirstWashAndShortensTheFinalOneOnIlfordPaper() throws {
-        let session = try fiberSession(paperID: "ilford-multigrade-fb-classic", washAidID: "ilford-washaid")
+        let session = try withFixer(
+            fiberSession(paperID: "ilford-multigrade-fb-classic", washAidID: "ilford-washaid"),
+            fixerID: "foma-fomafix",
+            ratio: "1+5"
+        )
         XCTAssertEqual(session.paper.washDuration(for: 20), 45 * 60)
 
         let phases = session.resolvedPhases()
@@ -365,10 +382,38 @@ final class DarkroomModelTests: XCTestCase {
         ])
         XCTAssertEqual(phases.first { $0.phase == .rinse }?.duration, 5 * 60)
         XCTAssertEqual(phases.first { $0.phase == .washAid }?.duration, 10 * 60)
-        XCTAssertEqual(phases.last?.duration, 5 * 60)
+        XCTAssertEqual(phases.last?.duration, 20 * 60)
     }
 
-    /// ILFORD states the 5 minute wash for its own papers at 18–24 °C. Outside that
+    /// The 5 minute final wash is ILFORD's optimum permanence sequence, which fixes in
+    /// RAPID FIXER or HYPAM 1+4. Any other fixer bath keeps the standard 20 minutes.
+    func testIlfordFiveMinuteWashNeedsRapidFixerOrHypamAtOnePlusFour() throws {
+        let base = try fiberSession(paperID: "ilford-multigrade-fb-classic", washAidID: "ilford-washaid")
+
+        for fixerID in ["ilford-rapid-fixer", "ilford-hypam"] {
+            let strong = try withFixer(base, fixerID: fixerID, ratio: "1+4")
+            XCTAssertEqual(strong.resolvedPhases().last?.duration, 5 * 60, fixerID)
+            XCTAssertEqual(strong.resolvedPhases().first { $0.phase == .rinse }?.duration, 5 * 60, fixerID)
+            XCTAssertEqual(strong.resolvedPhases().first { $0.phase == .washAid }?.duration, 10 * 60, fixerID)
+
+            let weak = try withFixer(base, fixerID: fixerID, ratio: "1+9")
+            XCTAssertEqual(weak.resolvedPhases().last?.duration, 20 * 60, fixerID)
+        }
+
+        let kentmere = try withFixer(base, fixerID: "kentmere-fixer", ratio: "1+4")
+        XCTAssertEqual(kentmere.resolvedPhases().last?.duration, 20 * 60)
+
+        // Neither time reaches another maker's paper or cold water, whatever the fixer.
+        var onFoma = try withFixer(base, fixerID: "ilford-rapid-fixer", ratio: "1+4")
+        onFoma.paper = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomabrom"))
+        XCTAssertEqual(onFoma.resolvedPhases().last?.duration, 30 * 60)
+
+        var cold = try withFixer(base, fixerID: "ilford-rapid-fixer", ratio: "1+4")
+        cold.washTemperatureCelsius = 15
+        XCTAssertEqual(cold.resolvedPhases().last?.duration, 45 * 60)
+    }
+
+    /// ILFORD states its shortened wash for its own papers at 18–24 °C. Outside that
     /// the paper's own wash time stays – it is never guessed shorter.
     func testIlfordShortWashDoesNotReachOtherBrandsOrColdWater() throws {
         let onFoma = try fiberSession(paperID: "foma-fomabrom", washAidID: "ilford-washaid")
@@ -667,5 +712,162 @@ final class DarkroomModelTests: XCTestCase {
         XCTAssertFalse(phases.contains(.toning))
         XCTAssertFalse(phases.contains(.washAfterToning))
         XCTAssertEqual(phases.last, .wash)
+    }
+
+    // MARK: - Recommended time
+
+    /// The maker's own recommendation wins over the middle of the range.
+    func testRecommendedTimePrefersTheMakersOwn() {
+        XCTAssertEqual(TimeRange(minimum: 90, maximum: 180, recommended: 120).recommended, 120)
+        XCTAssertEqual(TimeRange(minimum: 90, maximum: 180).recommended, 135)
+        XCTAssertEqual(TimeRange(seconds: 60).recommended, 60)
+    }
+
+    /// A range a minute wide or more is rounded to a quarter minute and stays inside
+    /// the range; a narrower one keeps its exact middle.
+    func testWideRangeWithoutRecommendationRoundsToAQuarterMinute() {
+        XCTAssertEqual(TimeRange(minimum: 45, maximum: 180).recommended, 120)
+        XCTAssertEqual(TimeRange(minimum: 45, maximum: 240).recommended, 150)
+        XCTAssertEqual(TimeRange(minimum: 45, maximum: 120).recommended, 90)
+        XCTAssertEqual(TimeRange(minimum: 300, maximum: 600).recommended, 450)
+        XCTAssertEqual(TimeRange(minimum: 100, maximum: 130).recommended, 115)
+        XCTAssertEqual(TimeRange(minimum: 52, maximum: 78).recommended, 65)
+        XCTAssertEqual(TimeRange(minimum: 7, maximum: 10).recommended, 9)
+
+        for minimum in stride(from: 10.0, through: 300, by: 7) {
+            for width in stride(from: 0.0, through: 400, by: 13) {
+                let range = TimeRange(minimum: minimum, maximum: minimum + width)
+                XCTAssertGreaterThanOrEqual(range.recommended, range.minimum.rounded())
+                XCTAssertLessThanOrEqual(range.recommended, range.maximum.rounded())
+            }
+        }
+    }
+
+    func testRecommendedTimeIsInterpolatedAndSurvivesCoding() throws {
+        let interpolated = TimeRange.interpolate(
+            from: TimeRange(minimum: 90, maximum: 180, recommended: 120),
+            at: 20,
+            to: TimeRange(minimum: 60, maximum: 120, recommended: 80),
+            at: 30,
+            targetTemperature: 25
+        )
+        XCTAssertEqual(interpolated, TimeRange(minimum: 75, maximum: 150, recommended: 100))
+
+        let mixed = TimeRange.interpolate(
+            from: TimeRange(minimum: 90, maximum: 180, recommended: 120),
+            at: 20,
+            to: TimeRange(minimum: 60, maximum: 120),
+            at: 30,
+            targetTemperature: 25
+        )
+        XCTAssertNil(mixed.preferred)
+
+        let data = try JSONEncoder().encode(TimeRange(minimum: 90, maximum: 180, recommended: 120))
+        XCTAssertEqual(try JSONDecoder().decode(TimeRange.self, from: data).recommended, 120)
+
+        // Files written before the field existed have only the two ends.
+        let legacy = try JSONDecoder().decode(TimeRange.self, from: Data(#"{"minimum":90,"maximum":180}"#.utf8))
+        XCTAssertNil(legacy.preferred)
+        XCTAssertEqual(legacy.recommended, 135)
+    }
+
+    // MARK: - Two-bath toner
+
+    private func sepiaSession(paperID: String) throws -> DevelopmentSession {
+        var session = DarkroomCatalog.defaultSession
+        session.paper = try XCTUnwrap(DarkroomCatalog.paper(id: paperID))
+        let toner = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomatoner-sepia"))
+        session.isToningEnabled = true
+        session.toner = toner
+        session.tonerDilution = try XCTUnwrap(toner.dilutions.first)
+        session.toningTemperatureCelsius = 25
+        session.washTemperatureCelsius = 20
+        return session
+    }
+
+    /// Fomatoner Sepia: bleach, wash, and only then the toning bath, which is judged
+    /// by eye; the final wash is the paper's own.
+    func testTwoBathTonerBleachesAndWashesBeforeToning() throws {
+        let fiber = try sepiaSession(paperID: "foma-fomabrom")
+        let phases = fiber.resolvedPhases()
+        XCTAssertEqual(phases.map(\.phase).suffix(9), [
+            .wash,
+            .transferToBleach, .bleach,
+            .transferToWashAfterBleach, .washAfterBleach,
+            .transferToToning, .toning,
+            .transferToWashAfterToning, .washAfterToning
+        ])
+        XCTAssertEqual(Set(phases.map(\.phase)).count, phases.count)
+        XCTAssertTrue(ProcessPhase.transferToBleach.isTransfer)
+        XCTAssertTrue(ProcessPhase.transferToWashAfterBleach.isTransfer)
+        XCTAssertFalse(ProcessPhase.bleach.isTransfer)
+        XCTAssertFalse(ProcessPhase.washAfterBleach.isTransfer)
+
+        // Bleach 2–3 min, baryta wash 20–30 min: the middle of each.
+        XCTAssertEqual(phases.first { $0.phase == .bleach }?.duration, 150)
+        XCTAssertEqual(phases.first { $0.phase == .washAfterBleach }?.duration, 25 * 60)
+        let toning = try XCTUnwrap(phases.first { $0.phase == .toning })
+        XCTAssertTrue(toning.requiresManualContinue)
+        XCTAssertEqual(phases.last?.duration, fiber.paper.washDuration(for: 20))
+
+        let resin = try sepiaSession(paperID: "foma-fomaspeed")
+        XCTAssertEqual(resin.resolvedPhases().first { $0.phase == .bleach }?.duration, 150)
+        XCTAssertEqual(resin.resolvedPhases().first { $0.phase == .washAfterBleach }?.duration, 3 * 60)
+    }
+
+    func testTwoBathTonerTimesCanBeSetByHandAndAreSkippedOnATestStrip() throws {
+        var session = try sepiaSession(paperID: "foma-fomabrom")
+        session.phaseDurationOverrides[.bleach] = 170
+        session.phaseDurationOverrides[.washAfterBleach] = 30 * 60
+        session.isToningManualContinue = false
+
+        let phases = session.resolvedPhases()
+        XCTAssertEqual(phases.first { $0.phase == .bleach }?.duration, 170)
+        XCTAssertEqual(phases.first { $0.phase == .washAfterBleach }?.duration, 30 * 60)
+        // With manual continue off the visual bath falls back to three minutes.
+        let toning = try XCTUnwrap(phases.first { $0.phase == .toning })
+        XCTAssertFalse(toning.requiresManualContinue)
+        XCTAssertEqual(toning.duration, 180)
+
+        let strip = session.resolvedPhases(forTestStrip: true).map(\.phase)
+        XCTAssertFalse(strip.contains(.bleach))
+        XCTAssertFalse(strip.contains(.washAfterBleach))
+    }
+
+    func testSingleBathTonerHasNoBleachSteps() throws {
+        var session = DarkroomCatalog.defaultSession
+        let toner = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-harman-selenium"))
+        session.isToningEnabled = true
+        session.toner = toner
+        session.tonerDilution = try XCTUnwrap(toner.dilutions.first { $0.ratio == "1+20" })
+
+        let phases = session.resolvedPhases().map(\.phase)
+        XCTAssertTrue(phases.contains(.toning))
+        for phase in [ProcessPhase.transferToBleach, .bleach, .transferToWashAfterBleach, .washAfterBleach] {
+            XCTAssertFalse(phases.contains(phase), phase.rawValue)
+        }
+    }
+
+    /// A preset saved before two-bath toners existed holds the bleach time as the
+    /// toner's own time. Re-binding it to the catalog brings the bleach steps in.
+    func testDilutionWithoutBleachKeyDecodesAndRefreshesToTheCatalog() throws {
+        let legacyJSON = #"""
+        {"ratio":"1+9","timeRules":[{"paperType":"FB","temperatureCelsius":25,"timeRange":{"minimum":120,"maximum":180}}]}
+        """#
+        let legacy = try JSONDecoder().decode(ChemicalDilution.self, from: Data(legacyJSON.utf8))
+        XCTAssertNil(legacy.bleach)
+        XCTAssertNil(legacy.bleachBath)
+
+        var session = try sepiaSession(paperID: "foma-fomabrom")
+        session.tonerDilution = legacy
+        XCTAssertFalse(session.resolvedPhases().map(\.phase).contains(.bleach))
+
+        let refreshed = DarkroomCatalog.refreshed(session)
+        XCTAssertNotNil(refreshed.tonerDilution?.bleach)
+        XCTAssertTrue(refreshed.resolvedPhases().map(\.phase).contains(.bleach))
+
+        let current = try XCTUnwrap(refreshed.tonerDilution)
+        let roundTrip = try JSONDecoder().decode(ChemicalDilution.self, from: JSONEncoder().encode(current))
+        XCTAssertEqual(roundTrip, current)
     }
 }

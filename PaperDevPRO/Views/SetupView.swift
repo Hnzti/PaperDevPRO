@@ -303,7 +303,9 @@ struct SetupView: View {
         return selectedWashAidDilution.washDurationAfterWashAid(
             for: selectedPaper,
             waterTemperatureCelsius: washTemperature,
-            chemical: selectedWashAid
+            chemical: selectedWashAid,
+            fixer: selectedFixer,
+            fixerDilution: selectedFixerDilution
         )
     }
 
@@ -329,6 +331,12 @@ struct SetupView: View {
             || old.fixerTemperature != new.fixerTemperature {
             phaseDurationOverrides[.fixer] = nil
         }
+        // A wash aid's shortest wash can depend on the fixer bath, so another fixer
+        // or dilution makes a manual wash time stale while a wash aid is in use.
+        if !new.washAidKey.isEmpty,
+           old.fixerID != new.fixerID || old.fixerDilutionID != new.fixerDilutionID {
+            phaseDurationOverrides[.wash] = nil
+        }
         if old.washTemperature != new.washTemperature {
             phaseDurationOverrides[.wash] = nil
             phaseDurationOverrides[.washAfterToning] = nil
@@ -338,6 +346,8 @@ struct SetupView: View {
             || old.tonerTemperature != new.tonerTemperature {
             phaseDurationOverrides[.toning] = nil
             phaseDurationOverrides[.washAfterToning] = nil
+            phaseDurationOverrides[.bleach] = nil
+            phaseDurationOverrides[.washAfterBleach] = nil
         }
         if old.stabilizerID != new.stabilizerID
             || old.stabilizerDilutionID != new.stabilizerDilutionID {
@@ -951,6 +961,17 @@ struct SetupView: View {
             processDurationPickerSheet(title: copy.pickProcessTransferToWashTime, phase: .transferToWash)
         case .processWashDuration:
             processDurationPickerSheet(title: copy.pickProcessWashTime, phase: .wash)
+        case .processTransferToBleachDuration:
+            processDurationPickerSheet(title: copy.processTransferToBleach, phase: .transferToBleach)
+        case .processBleachDuration:
+            processDurationPickerSheet(title: copy.pickBleachTime, phase: .bleach)
+        case .processTransferToWashAfterBleachDuration:
+            processDurationPickerSheet(
+                title: copy.pickProcessTransferToWashTime,
+                phase: .transferToWashAfterBleach
+            )
+        case .processWashAfterBleachDuration:
+            processDurationPickerSheet(title: copy.processWashAfterBleach, phase: .washAfterBleach)
         case .processTransferToToningDuration:
             processDurationPickerSheet(title: copy.pickProcessTransferToToningTime, phase: .transferToToning)
         case .processToningDuration:
@@ -990,9 +1011,10 @@ struct SetupView: View {
         selectionSheet(title: title) {
             ForEach(dilutions) { dilution in
                 let temperature = firstTemperature(for: dilution, chemical: chemical)
-                let subtitle = dilution.timeRules.isEmpty
+                let timedBath = dilution.timeRules.isEmpty ? (dilution.bleachBath ?? dilution) : dilution
+                let subtitle = timedBath.timeRules.isEmpty
                     ? copy.timeVisual
-                    : dilution.timeRange(
+                    : timedBath.timeRange(
                         for: selectedPaper,
                         temperatureCelsius: temperature,
                         chemical: chemical
@@ -1710,6 +1732,14 @@ struct SetupView: View {
                 pickerRow(title: copy.rowVolume, value: millilitersText(tonerVolumeMilliliters), picker: .tonerVolume)
                 divider
                 mixRows(dilution: selectedTonerDilution, totalMilliliters: tonerVolumeMilliliters)
+                if selectedTonerDilution.bleach != nil {
+                    Text(copy.twoBathMixNote)
+                        .darkroomFont(14, weight: .semibold)
+                        .foregroundStyle(DarkroomPalette.red.opacity(0.75))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 12)
+                }
                 divider
                 temperatureRow(
                     dilution: selectedTonerDilution,
@@ -1718,7 +1748,24 @@ struct SetupView: View {
                     picker: .tonerTemperature
                 )
                 divider
+                // A two-bath toner shows its steps one under the other: bleach (bath A),
+                // the wash after it, then the toning bath (bath B).
+                if let bleachBath = selectedTonerDilution.bleachBath {
+                    timeRow(
+                        title: copy.rowBleachBath,
+                        dilution: bleachBath,
+                        chemical: selectedToner,
+                        temperatureCelsius: selectedTonerTemperature
+                    )
+                    divider
+                    readOnlyRow(
+                        title: copy.processWashAfterBleach,
+                        value: selectedTonerDilution.bleachWashRange(for: selectedPaper)?.displayText ?? "--"
+                    )
+                    divider
+                }
                 timeRow(
+                    title: selectedTonerDilution.bleach == nil ? nil : copy.rowToningBath,
                     dilution: selectedTonerDilution,
                     chemical: selectedToner,
                     temperatureCelsius: selectedTonerTemperature
@@ -2011,10 +2058,12 @@ struct SetupView: View {
     }
 
     private func timeRow(
+        title: String? = nil,
         dilution: ChemicalDilution,
         chemical: Chemical,
         temperatureCelsius: Double
     ) -> some View {
+        let title = title ?? copy.rowTime
         let hasPrintedTime = !dilution.timeRules.isEmpty
         let documented = hasPrintedTime && dilution.isDocumented(
             for: selectedPaper,
@@ -2032,7 +2081,7 @@ struct SetupView: View {
             : copy.timeVisual
 
         return HStack(spacing: 12) {
-            Text(copy.rowTime)
+            Text(title)
                 .darkroomFont(18, weight: .semibold)
 
             Spacer(minLength: 16)
@@ -2053,7 +2102,7 @@ struct SetupView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(copy.rowTime) \(value), \(documented ? copy.a11yDocumented : copy.a11yInterpolated)")
+        .accessibilityLabel("\(title) \(value), \(documented ? copy.a11yDocumented : copy.a11yInterpolated)")
     }
 
     @ViewBuilder
@@ -2662,6 +2711,14 @@ struct SetupView: View {
             return .processTransferToWashDuration
         case .wash:
             return .processWashDuration
+        case .transferToBleach:
+            return .processTransferToBleachDuration
+        case .bleach:
+            return .processBleachDuration
+        case .transferToWashAfterBleach:
+            return .processTransferToWashAfterBleachDuration
+        case .washAfterBleach:
+            return .processWashAfterBleachDuration
         case .transferToToning:
             return .processTransferToToningDuration
         case .toning:
@@ -2709,6 +2766,14 @@ struct SetupView: View {
             return copy.processTransferToWash
         case .wash:
             return copy.sectionWash
+        case .transferToBleach:
+            return copy.processTransferToBleach
+        case .bleach:
+            return copy.phaseBleach
+        case .transferToWashAfterBleach:
+            return copy.processTransferToWash
+        case .washAfterBleach:
+            return copy.processWashAfterBleach
         case .transferToToning:
             return copy.processTransferToToning
         case .toning:
@@ -2783,6 +2848,10 @@ private enum SetupPicker: String, Identifiable {
     case processFixerDuration
     case processTransferToWashDuration
     case processWashDuration
+    case processTransferToBleachDuration
+    case processBleachDuration
+    case processTransferToWashAfterBleachDuration
+    case processWashAfterBleachDuration
     case processTransferToToningDuration
     case processToningDuration
     case processTransferToWashAfterToningDuration
@@ -2923,7 +2992,7 @@ struct SettingsSheetView: View {
     private var copy: AppCopy { settingsStore.copy }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1"
     }
 
     var body: some View {

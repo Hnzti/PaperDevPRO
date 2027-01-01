@@ -97,33 +97,38 @@ final class DarkroomCatalogTests: XCTestCase {
         XCTAssertEqual(refreshed.phaseDurationOverrides[.developer], 111)
     }
 
-    /// Datasheet: MULTIGRADE RC Cooltone doubles the development time, and the same
-    /// sheet halves the capacity for it.
-    func testCooltoneUsesDoubledTimeAndHalvedCapacity() throws {
-        let developer = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-multigrade"))
-        let dilution = try XCTUnwrap(developer.dilutions.first { $0.ratio == "1+9" })
+    /// The current sheet (MULTIGRADE RC PAPERS, Oct 2020) processes every RC paper the
+    /// same way, so MULTIGRADE RC Cooltone starts from the normal time. Its own June
+    /// 2010 sheet gives about double for the coolest tone – the upper end of the range
+    /// – and the developers sheet halves the capacity for that case.
+    func testCooltoneStartsFromTheNormalTimeAndAllowsDouble() throws {
         let cooltone = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-rc-cooltone"))
         let deluxe = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-rc-deluxe"))
 
-        let cooltoneTime = dilution.timeRange(
-            for: cooltone,
-            temperatureCelsius: 20,
-            chemical: developer
-        )
-        let deluxeTime = dilution.timeRange(
-            for: deluxe,
-            temperatureCelsius: 20,
-            chemical: developer
-        )
+        let baths: [(id: String, ratio: String)] = [
+            ("ilford-multigrade", "1+9"),
+            ("ilford-multigrade", "1+14"),
+            ("ilford-pq-universal", "1+9"),
+            ("ilford-bromophen", "1+3")
+        ]
+        for bath in baths {
+            let chemical = try XCTUnwrap(DarkroomCatalog.chemical(id: bath.id))
+            let bathDilution = try XCTUnwrap(chemical.dilutions.first { $0.ratio == bath.ratio })
+            let label = "\(bath.id) \(bath.ratio)"
+            let normal = bathDilution.timeRange(for: deluxe, temperatureCelsius: 20, chemical: chemical)
+            let cool = bathDilution.timeRange(for: cooltone, temperatureCelsius: 20, chemical: chemical)
 
-        XCTAssertEqual(cooltoneTime.recommended, deluxeTime.recommended * 2)
-        XCTAssertTrue(
-            dilution.isDocumented(
-                for: cooltone,
-                temperatureCelsius: 20,
-                chemical: developer
+            XCTAssertEqual(cool.recommended, normal.recommended, label)
+            XCTAssertEqual(cool.minimum, normal.recommended, label)
+            XCTAssertEqual(cool.maximum, normal.recommended * 2, label)
+            XCTAssertTrue(
+                bathDilution.isDocumented(for: cooltone, temperatureCelsius: 20, chemical: chemical),
+                label
             )
-        )
+        }
+
+        let developer = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-multigrade"))
+        let dilution = try XCTUnwrap(developer.dilutions.first { $0.ratio == "1+9" })
 
         let cooltoneUsage = ChemicalUsageEntry(
             paperType: .resinCoated,
@@ -543,26 +548,216 @@ final class DarkroomCatalogTests: XCTestCase {
         XCTAssertTrue(toner.isApplicable(for: fomaPaper))
     }
 
-    func testFomatonerSepiaUsesDatasheetBleachTime() throws {
-        let toner = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomatoner-sepia"))
-        let paper = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomabrom-variant"))
-        let dilution = try XCTUnwrap(toner.dilutions.first)
+    private func capacities(_ chemicalID: String, _ ratio: String) throws -> [PaperType: Double] {
+        let chemical = try XCTUnwrap(DarkroomCatalog.chemical(id: chemicalID))
+        let dilution = try XCTUnwrap(chemical.dilutions.first { $0.ratio == ratio })
+        return Dictionary(
+            uniqueKeysWithValues: dilution.capacityRules.map { ($0.paperType, $0.squareMetersPerLiter) }
+        )
+    }
 
-        XCTAssertEqual(
-            dilution.timeRange(
-                for: paper,
-                temperatureCelsius: 25,
-                chemical: toner
-            ),
-            TimeRange(minimum: 120, maximum: 180)
-        )
-        XCTAssertTrue(
-            dilution.isDocumented(
-                for: paper,
-                temperatureCelsius: 25,
-                chemical: toner
+    /// Foma prints developer and toner capacities per package, not per litre:
+    /// Fomatol P 3.75 / 7.5 m² per 2.5 L, Fomatol PW 1.5 m² per litre of undiluted
+    /// solution, Fomatoner Sepia 5 m² per 2.5 L of each bath. GD-L has a capacity
+    /// for 1+2 only.
+    func testFomaCapacitiesArePerLitreOfWorkingSolution() throws {
+        XCTAssertEqual(try capacities("foma-fomatol-p", "stock"), [.fiberBased: 1.5, .resinCoated: 3.0])
+        XCTAssertEqual(try capacities("foma-fomatol-pw", "1+0"), [.fiberBased: 1.5])
+        XCTAssertEqual(try capacities("foma-fomatol-pw", "1+1"), [.fiberBased: 0.75])
+        XCTAssertEqual(try capacities("foma-fomatol-pw", "1+3"), [.fiberBased: 0.375])
+        XCTAssertEqual(try capacities("foma-fomatoner-sepia", "1+9"), [.fiberBased: 2.0, .resinCoated: 2.0])
+        XCTAssertEqual(try capacities("foma-gd-l", "1+2"), [.fiberBased: 2.5, .resinCoated: 5.0])
+        XCTAssertEqual(try capacities("foma-gd-l", "1+3"), [:])
+    }
+
+    /// HARMAN Warmtone developer sheet: RC 1½–3 min, FB 2½–5 min, 60 RC or 35 FB
+    /// sheets 8x10 in per litre of 1+9. MULTIGRADE FB WARMTONE keeps the shorter time
+    /// its own sheet prints.
+    func testHarmanWarmtoneDeveloperMatchesDatasheet() throws {
+        let developer = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-harman-warmtone"))
+        let dilution = try XCTUnwrap(developer.dilutions.first)
+        XCTAssertEqual(developer.dilutions.map(\.ratio), ["1+9"])
+
+        let expected: [(paperID: String, range: TimeRange, documented: Bool)] = [
+            ("ilford-multigrade-rc-deluxe", TimeRange(minimum: 90, maximum: 180, recommended: 120), true),
+            ("ilford-multigrade-rc-warmtone", TimeRange(minimum: 90, maximum: 180, recommended: 120), true),
+            ("ilford-multigrade-rc-cooltone", TimeRange(minimum: 180, maximum: 360), false),
+            ("ilford-multigrade-fb-classic", TimeRange(minimum: 150, maximum: 300, recommended: 180), true),
+            ("ilford-harman-direct-positive-fb", TimeRange(minimum: 150, maximum: 300, recommended: 180), true),
+            ("ilford-multigrade-fb-warmtone", TimeRange(minimum: 90, maximum: 180), true)
+        ]
+        for entry in expected {
+            let paper = try XCTUnwrap(DarkroomCatalog.paper(id: entry.paperID), entry.paperID)
+            XCTAssertTrue(dilution.isApplicable(for: paper, chemical: developer), entry.paperID)
+            XCTAssertEqual(
+                dilution.timeRange(for: paper, temperatureCelsius: 20, chemical: developer),
+                entry.range,
+                entry.paperID
             )
+            XCTAssertEqual(
+                dilution.isDocumented(for: paper, temperatureCelsius: 20, chemical: developer),
+                entry.documented,
+                entry.paperID
+            )
+        }
+
+        // The sheet prints a recommended time next to each range: RC 2 min, FB 3 min.
+        let resin = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-rc-deluxe"))
+        let fiber = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-fb-classic"))
+        XCTAssertEqual(dilution.timeRange(for: resin, temperatureCelsius: 20, chemical: developer).recommended, 120)
+        XCTAssertEqual(dilution.timeRange(for: fiber, temperatureCelsius: 20, chemical: developer).recommended, 180)
+
+        let capacity = try capacities("ilford-harman-warmtone", "1+9")
+        XCTAssertEqual(try XCTUnwrap(capacity[.resinCoated]), 60 * 0.2032 * 0.254, accuracy: 0.05)
+        XCTAssertEqual(try XCTUnwrap(capacity[.fiberBased]), 35 * 0.2032 * 0.254, accuracy: 0.05)
+    }
+
+    /// Kentmere Paper Photochemicals (June 2026) prints the 1+4 fixing times, so they
+    /// carry the seal. No ILFORD sheet gives ILFOFIX II a paper capacity.
+    func testKentmereFixerTimesAreDocumentedAndIlfofixHasNoCapacity() throws {
+        let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: "kentmere-fixer"))
+        let strong = try XCTUnwrap(fixer.dilutions.first { $0.ratio == "1+4" })
+        XCTAssertFalse(strong.timeRules.contains { $0.isEstimated })
+
+        let resin = try XCTUnwrap(DarkroomCatalog.paper(id: "kentmere-vc-select"))
+        let fiber = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-fb-classic"))
+        XCTAssertEqual(strong.timeRange(for: resin, temperatureCelsius: 20, chemical: fixer).recommended, 90)
+        XCTAssertEqual(strong.timeRange(for: fiber, temperatureCelsius: 20, chemical: fixer).recommended, 180)
+        XCTAssertTrue(strong.isDocumented(for: resin, temperatureCelsius: 20, chemical: fixer))
+        XCTAssertTrue(strong.isDocumented(for: fiber, temperatureCelsius: 20, chemical: fixer))
+
+        XCTAssertEqual(try capacities("ilford-ilfofix-ii", "stock"), [:])
+    }
+
+    /// ILFORD WASHAID: 40 FB sheets 8x10 in (2 m²) per litre; final wash 20 min, or
+    /// 5 min only in the optimum permanence sequence after RAPID FIXER / HYPAM 1+4.
+    func testIlfordWashaidCapacityAndWashMatchDatasheet() throws {
+        XCTAssertEqual(try capacities("ilford-washaid", "1+4"), [.fiberBased: 2.0])
+
+        let washAid = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-washaid"))
+        let procedure = try XCTUnwrap(washAid.dilutions.first?.washAid)
+        XCTAssertEqual(procedure.rinseBefore, 5 * 60)
+        XCTAssertEqual(procedure.washAfter, 20 * 60)
+        XCTAssertEqual(procedure.shortWashAfter, 5 * 60)
+        XCTAssertEqual(
+            procedure.shortWashFixers,
+            [
+                WashAidFixerCondition(fixerID: "ilford-rapid-fixer", ratio: "1+4"),
+                WashAidFixerCondition(fixerID: "ilford-hypam", ratio: "1+4")
+            ]
         )
-        XCTAssertNil(dilution.postToningWashDuration(for: paper, waterTemperatureCelsius: 20))
+        for condition in procedure.shortWashFixers ?? [] {
+            let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: condition.fixerID))
+            XCTAssertTrue(fixer.dilutions.contains { $0.ratio == condition.ratio }, condition.fixerID)
+        }
+    }
+
+    /// Fomatoner Sepia (FOMA 04/25) is a two-bath toner: bleach A 2–3 min at 25 °C, an
+    /// intensive wash (RC 3 min, baryta 20–30 min), then toning bath B by eye.
+    func testFomatonerSepiaIsATwoBathToner() throws {
+        let toner = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomatoner-sepia"))
+        let fiber = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomabrom-variant"))
+        let resin = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomaspeed-variant"))
+        let dilution = try XCTUnwrap(toner.dilutions.first)
+        let bleachBath = try XCTUnwrap(dilution.bleachBath)
+
+        // Bath B has no printed time.
+        XCTAssertTrue(dilution.timeRules.isEmpty)
+        for paper in [fiber, resin] {
+            XCTAssertEqual(
+                bleachBath.timeRange(for: paper, temperatureCelsius: 25, chemical: toner),
+                TimeRange(minimum: 120, maximum: 180),
+                paper.id
+            )
+            XCTAssertTrue(bleachBath.isDocumented(for: paper, temperatureCelsius: 25, chemical: toner), paper.id)
+            XCTAssertTrue(dilution.isDocumented(for: paper, chemical: toner), paper.id)
+            XCTAssertTrue(dilution.isApplicable(for: paper, chemical: toner), paper.id)
+            XCTAssertEqual(dilution.availableTemperatures(for: paper, chemical: toner), [25], paper.id)
+            XCTAssertNil(dilution.postToningWashDuration(for: paper, waterTemperatureCelsius: 20), paper.id)
+        }
+        XCTAssertEqual(dilution.bleachWashRange(for: resin), TimeRange(seconds: 180))
+        XCTAssertEqual(dilution.bleachWashRange(for: fiber), TimeRange(minimum: 1_200, maximum: 1_800))
+        XCTAssertTrue(toner.isApplicable(for: fiber))
+
+        // No other toner bleaches first.
+        for other in DarkroomCatalog.chemicals where other.id != toner.id {
+            XCTAssertTrue(other.dilutions.allSatisfy { $0.bleach == nil }, other.id)
+        }
+    }
+
+    /// Fomatone MG Classic sheet (FOMA 04/25, CZ and EN): Fomatol LQN 1–3 min,
+    /// Fomafix 1+5 1.5 min, Fomafix P 3 min – shorter than Foma's other baryta papers.
+    func testFomatoneMgClassicFollowsItsOwnSheet() throws {
+        let fomatone = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomatone-mg-classic"))
+        let fomabrom = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomabrom"))
+
+        let developer = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomatol-lqn"))
+        let lqn = try XCTUnwrap(developer.dilutions.first { $0.ratio == "1+7" })
+        XCTAssertEqual(
+            lqn.timeRange(for: fomatone, temperatureCelsius: 20, chemical: developer),
+            TimeRange(minimum: 60, maximum: 180)
+        )
+
+        let expected: [(id: String, fomatone: TimeInterval, fomabrom: TimeInterval)] = [
+            ("foma-fomafix", 90, 180),
+            ("foma-fomafix-p", 180, 300)
+        ]
+        for entry in expected {
+            let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: entry.id))
+            let dilution = try XCTUnwrap(fixer.dilutions.first)
+            XCTAssertEqual(
+                dilution.timeRange(for: fomatone, temperatureCelsius: 20, chemical: fixer).recommended,
+                entry.fomatone,
+                entry.id
+            )
+            XCTAssertTrue(dilution.isDocumented(for: fomatone, temperatureCelsius: 20, chemical: fixer), entry.id)
+            XCTAssertEqual(
+                dilution.timeRange(for: fomabrom, temperatureCelsius: 20, chemical: fixer).recommended,
+                entry.fomabrom,
+                entry.id
+            )
+        }
+    }
+
+    /// ILFORD prints a recommended time next to the range for fiber-base paper
+    /// ("2 min, range 1½–3"); that time is the default, not the middle of the range.
+    func testIlfordFiberTimesStartFromTheRecommendedTime() throws {
+        let classic = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-fb-classic"))
+        let directPositive = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-harman-direct-positive-fb"))
+
+        let expected: [(id: String, ratio: String, range: ClosedRange<TimeInterval>, seconds: TimeInterval)] = [
+            ("ilford-multigrade", "1+9", 90...180, 120),
+            ("ilford-multigrade", "1+14", 120...300, 180),
+            ("ilford-pq-universal", "1+9", 90...180, 120),
+            ("ilford-bromophen", "1+3", 90...180, 120)
+        ]
+        for entry in expected {
+            let developer = try XCTUnwrap(DarkroomCatalog.chemical(id: entry.id))
+            let dilution = try XCTUnwrap(developer.dilutions.first { $0.ratio == entry.ratio })
+            for paper in [classic, directPositive] {
+                let time = dilution.timeRange(for: paper, temperatureCelsius: 20, chemical: developer)
+                let label = "\(entry.id) \(entry.ratio) \(paper.id)"
+                XCTAssertEqual(time.minimum...time.maximum, entry.range, label)
+                XCTAssertEqual(time.recommended, entry.seconds, label)
+            }
+        }
+    }
+
+    /// A capacity printed as a range is stored at its lower end, so a bath is never
+    /// shown fresher than the maker promises. Kentmere: developer 100–150 / 75–100,
+    /// fixer 1+9 60–75 / 30–40, fixer 1+4 75–100 / 30–50 sheets 8x10 in per litre.
+    func testCapacityRangesAreStoredAtTheirLowerEnd() throws {
+        let sheet = 0.2032 * 0.254
+        let expected: [(id: String, ratio: String, resin: Double, fiber: Double)] = [
+            ("kentmere-paper-developer", "1+9", 100, 75),
+            ("kentmere-fixer", "1+9", 60, 30),
+            ("kentmere-fixer", "1+4", 75, 30)
+        ]
+        for entry in expected {
+            let capacity = try capacities(entry.id, entry.ratio)
+            let label = "\(entry.id) \(entry.ratio)"
+            XCTAssertEqual(try XCTUnwrap(capacity[.resinCoated]), entry.resin * sheet, accuracy: 0.06, label)
+            XCTAssertEqual(try XCTUnwrap(capacity[.fiberBased]), entry.fiber * sheet, accuracy: 0.06, label)
+        }
     }
 }

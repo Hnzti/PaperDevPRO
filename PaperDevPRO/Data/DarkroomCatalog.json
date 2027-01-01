@@ -132,7 +132,7 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 60
               }
             },
             {
@@ -194,11 +194,11 @@
           "capacityRules" : [
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 3.75
+              "squareMetersPerLiter" : 1.5
             },
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 7.5
+              "squareMetersPerLiter" : 3
             }
           ],
           "postToningWashRules" : [
@@ -344,14 +344,7 @@
         },
         {
           "capacityRules" : [
-            {
-              "paperType" : "FB",
-              "squareMetersPerLiter" : 2.5
-            },
-            {
-              "paperType" : "RC",
-              "squareMetersPerLiter" : 5
-            }
+
           ],
           "postToningWashRules" : [
 
@@ -556,7 +549,7 @@
           "capacityRules" : [
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 1.5
+              "squareMetersPerLiter" : 0.75
             }
           ],
           "postToningWashRules" : [
@@ -588,7 +581,7 @@
           "capacityRules" : [
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 1.5
+              "squareMetersPerLiter" : 0.375
             }
           ],
           "postToningWashRules" : [
@@ -712,6 +705,15 @@
                 "maximum" : 90,
                 "minimum" : 90
               }
+            },
+            {
+              "isEstimated" : false,
+              "paperID" : "foma-fomatone-mg-classic",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
             }
           ]
         }
@@ -756,6 +758,15 @@
                 "maximum" : 180,
                 "minimum" : 180
               }
+            },
+            {
+              "isEstimated" : false,
+              "paperID" : "foma-fomatone-mg-classic",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 180
+              }
             }
           ]
         }
@@ -768,14 +779,52 @@
     {
       "dilutions" : [
         {
+          "bleach" : {
+            "timeRules" : [
+              {
+                "isEstimated" : false,
+                "paperType" : "RC",
+                "temperatureCelsius" : 25,
+                "timeRange" : {
+                  "maximum" : 180,
+                  "minimum" : 120
+                }
+              },
+              {
+                "isEstimated" : false,
+                "paperType" : "FB",
+                "temperatureCelsius" : 25,
+                "timeRange" : {
+                  "maximum" : 180,
+                  "minimum" : 120
+                }
+              }
+            ],
+            "washRules" : [
+              {
+                "paperType" : "RC",
+                "timeRange" : {
+                  "maximum" : 180,
+                  "minimum" : 180
+                }
+              },
+              {
+                "paperType" : "FB",
+                "timeRange" : {
+                  "maximum" : 1800,
+                  "minimum" : 1200
+                }
+              }
+            ]
+          },
           "capacityRules" : [
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 1
+              "squareMetersPerLiter" : 2
             },
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 1
+              "squareMetersPerLiter" : 2
             }
           ],
           "postToningWashRules" : [
@@ -783,24 +832,7 @@
           ],
           "ratio" : "1+9",
           "timeRules" : [
-            {
-              "isEstimated" : false,
-              "paperType" : "RC",
-              "temperatureCelsius" : 25,
-              "timeRange" : {
-                "maximum" : 180,
-                "minimum" : 120
-              }
-            },
-            {
-              "isEstimated" : false,
-              "paperType" : "FB",
-              "temperatureCelsius" : 25,
-              "timeRange" : {
-                "maximum" : 180,
-                "minimum" : 120
-              }
-            }
+
           ]
         }
       ],
@@ -847,7 +879,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -856,7 +889,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -865,7 +899,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 120,
-                "minimum" : 120
+                "minimum" : 60,
+                "preferred" : 60
               }
             }
           ]
@@ -906,7 +941,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 300,
-                "minimum" : 120
+                "minimum" : 120,
+                "preferred" : 180
               }
             },
             {
@@ -915,7 +951,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 300,
-                "minimum" : 120
+                "minimum" : 120,
+                "preferred" : 180
               }
             },
             {
@@ -924,7 +961,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 180
+                "minimum" : 90,
+                "preferred" : 90
               }
             }
           ]
@@ -973,7 +1011,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -982,7 +1021,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -991,7 +1031,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 240,
-                "minimum" : 240
+                "minimum" : 120,
+                "preferred" : 120
               }
             }
           ]
@@ -1040,7 +1081,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -1049,7 +1091,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 240,
-                "minimum" : 240
+                "minimum" : 120,
+                "preferred" : 120
               }
             }
           ]
@@ -1065,8 +1108,12 @@
         {
           "capacityRules" : [
             {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 3.1
+            },
+            {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 2.6
+              "squareMetersPerLiter" : 1.8
             }
           ],
           "postToningWashRules" : [
@@ -1076,11 +1123,22 @@
           "timeRules" : [
             {
               "isEstimated" : false,
-              "paperType" : "FB",
+              "paperType" : "RC",
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 300,
+                "minimum" : 150,
+                "preferred" : 180
               }
             },
             {
@@ -1090,6 +1148,15 @@
               "timeRange" : {
                 "maximum" : 180,
                 "minimum" : 90
+              }
+            },
+            {
+              "isEstimated" : true,
+              "paperID" : "ilford-multigrade-rc-cooltone",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 360,
+                "minimum" : 180
               }
             }
           ]
@@ -1352,14 +1419,7 @@
       "dilutions" : [
         {
           "capacityRules" : [
-            {
-              "paperType" : "RC",
-              "squareMetersPerLiter" : 4
-            },
-            {
-              "paperType" : "FB",
-              "squareMetersPerLiter" : 2
-            }
+
           ],
           "postToningWashRules" : [
 
@@ -1472,11 +1532,11 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 6.4
+              "squareMetersPerLiter" : 5.2
             },
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 4.5
+              "squareMetersPerLiter" : 3.9
             }
           ],
           "postToningWashRules" : [
@@ -1560,11 +1620,11 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 3.5
+              "squareMetersPerLiter" : 3.1
             },
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 1.8
+              "squareMetersPerLiter" : 1.5
             }
           ],
           "postToningWashRules" : [
@@ -1596,11 +1656,11 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 4.5
+              "squareMetersPerLiter" : 3.9
             },
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 2.1
+              "squareMetersPerLiter" : 1.5
             }
           ],
           "postToningWashRules" : [
@@ -1609,7 +1669,7 @@
           "ratio" : "1+4",
           "timeRules" : [
             {
-              "isEstimated" : true,
+              "isEstimated" : false,
               "paperType" : "RC",
               "temperatureCelsius" : 20,
               "timeRange" : {
@@ -1618,7 +1678,7 @@
               }
             },
             {
-              "isEstimated" : true,
+              "isEstimated" : false,
               "paperType" : "FB",
               "temperatureCelsius" : 20,
               "timeRange" : {
@@ -3288,7 +3348,10 @@
       "dilutions" : [
         {
           "capacityRules" : [
-
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 2
+            }
           ],
           "postToningWashRules" : [
 
@@ -3307,7 +3370,18 @@
           ],
           "washAid" : {
             "rinseBefore" : 300,
-            "washAfter" : 300,
+            "shortWashAfter" : 300,
+            "shortWashFixers" : [
+              {
+                "fixerID" : "ilford-rapid-fixer",
+                "ratio" : "1+4"
+              },
+              {
+                "fixerID" : "ilford-hypam",
+                "ratio" : "1+4"
+              }
+            ],
+            "washAfter" : 1200,
             "washAfterIsForOwnBrandOnly" : true,
             "washAfterMinimumTemperatureCelsius" : 18
           }
