@@ -101,6 +101,15 @@
             },
             {
               "isEstimated" : false,
+              "paperID" : "foma-fomaspeed-pan",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
               "paperID" : "foma-fomabrom",
               "temperatureCelsius" : 20,
               "timeRange" : {
@@ -697,42 +706,6 @@
             },
             {
               "isEstimated" : false,
-              "paperType" : "RC",
-              "temperatureCelsius" : 20,
-              "timeRange" : {
-                "maximum" : 90,
-                "minimum" : 90
-              }
-            }
-          ]
-        },
-        {
-          "capacityRules" : [
-            {
-              "paperType" : "FB",
-              "squareMetersPerLiter" : 2
-            },
-            {
-              "paperType" : "RC",
-              "squareMetersPerLiter" : 4
-            }
-          ],
-          "postToningWashRules" : [
-
-          ],
-          "ratio" : "1+4",
-          "timeRules" : [
-            {
-              "isEstimated" : true,
-              "paperType" : "FB",
-              "temperatureCelsius" : 20,
-              "timeRange" : {
-                "maximum" : 180,
-                "minimum" : 180
-              }
-            },
-            {
-              "isEstimated" : true,
               "paperType" : "RC",
               "temperatureCelsius" : 20,
               "timeRange" : {
@@ -1660,6 +1633,1532 @@
       "manufacturer" : "Kentmere",
       "name" : "Fixer",
       "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+63",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 10,
+                "minimum" : 10
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 15,
+                "minimum" : 15
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "kodak-indicator-stop-bath",
+      "manufacturer" : "Kodak",
+      "name" : "Indicator Stop Bath",
+      "role" : "stopBath"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.6
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.6
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+2",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 45
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 240,
+                "minimum" : 45
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "kodak-dektol",
+      "manufacturer" : "Kodak",
+      "name" : "Dektol",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.3
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.3
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 600,
+                "minimum" : 300
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "kodak-rapid-fixer",
+      "manufacturer" : "Kodak",
+      "name" : "Rapid Fixer",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.3
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.3
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "working solution",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 600,
+                "minimum" : 300
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "kodak-fixer",
+      "manufacturer" : "Kodak",
+      "name" : "Fixer",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.3
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.3
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 600,
+                "minimum" : 300
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "kodak-kodafix",
+      "manufacturer" : "Kodak",
+      "name" : "Kodafix",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 5
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 5
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 40
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 40,
+                "minimum" : 20
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 100,
+                "minimum" : 80
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 80,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 4
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 4
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 80,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 40
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 110,
+                "minimum" : 90
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 70
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "adox-neutol-eco",
+      "manufacturer" : "ADOX",
+      "name" : "Neutol Eco",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 5.2
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 5.2
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 45,
+                "minimum" : 45
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 3.9
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 3.9
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+15",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "adox-neutol-ne",
+      "manufacturer" : "ADOX",
+      "name" : "Neutol NE",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 5.2
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 5.2
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 45,
+                "minimum" : 45
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+15",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "adox-neutol-wa",
+      "manufacturer" : "ADOX",
+      "name" : "Neutol WA",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 8.5
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 8.5
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 40
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 40,
+                "minimum" : 20
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 100,
+                "minimum" : 80
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 80,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 6.5
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 6.5
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+6",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 85,
+                "minimum" : 65
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 40
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 100
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 25,
+              "timeRange" : {
+                "maximum" : 100,
+                "minimum" : 80
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "adox-mcc-developer",
+      "manufacturer" : "ADOX",
+      "name" : "MCC Developer",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 4
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 4
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "working solution",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 240,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 240,
+                "minimum" : 120
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "adox-adotol-konstant",
+      "manufacturer" : "ADOX",
+      "name" : "Adotol Konstant",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.4
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.4
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : true,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : true,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "adox-adofix-plus",
+      "manufacturer" : "ADOX",
+      "name" : "Adofix Plus",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.8
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.8
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 2.5
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 2.5
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+6",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.4
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.4
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+12",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 3.6
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 3.6
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 5
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 5
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+2",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 45,
+                "minimum" : 30
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 45,
+                "minimum" : 30
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "rollei-rpn-print-neutral",
+      "manufacturer" : "Rollei",
+      "name" : "RPN Print Neutral",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+19",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "rollei-rcs-citro-stop",
+      "manufacturer" : "Rollei",
+      "name" : "RCS Citro Stop",
+      "role" : "stopBath"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 5
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 4
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 4
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 3
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 3
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 2
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 240,
+                "minimum" : 180
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "rollei-rxa-fix-acid",
+      "manufacturer" : "Rollei",
+      "name" : "RXA Fix Acid",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 120
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "rollei-rxn-fix-neutral",
+      "manufacturer" : "Rollei",
+      "name" : "RXN Fix Neutral",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+5",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 30
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 60
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 300,
+                "minimum" : 180
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "compard-fix-ag",
+      "manufacturer" : "Compard",
+      "name" : "Fix Ag",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 4
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 4
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 90
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "amaloco-am-6006",
+      "manufacturer" : "Amaloco",
+      "name" : "AM 6006",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+19",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 30
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 30
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "amaloco-s-10",
+      "manufacturer" : "Amaloco",
+      "name" : "S 10",
+      "role" : "stopBath"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 3.9
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+4",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 60,
+                "minimum" : 30
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.7
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 360,
+                "minimum" : 240
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "amaloco-x-55",
+      "manufacturer" : "Amaloco",
+      "name" : "X 55",
+      "role" : "fixer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 1.4
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 1.4
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+14",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
+            {
+              "paperType" : "RC",
+              "squareMetersPerLiter" : 2.2
+            }
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+9",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 75,
+                "minimum" : 60
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "moersch-se2-warm",
+      "manufacturer" : "Moersch",
+      "name" : "SE2 Warm",
+      "role" : "developer"
+    },
+    {
+      "dilutions" : [
+        {
+          "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+5",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 45
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 45
+              }
+            }
+          ]
+        }
+      ],
+      "id" : "moersch-ats-alkaline",
+      "manufacturer" : "Moersch",
+      "name" : "ATS alkaline",
+      "role" : "fixer"
     }
   ],
   "papers" : [
@@ -1825,6 +3324,44 @@
       "id" : "foma-fomaspeed",
       "manufacturer" : "Foma",
       "name" : "Fomaspeed",
+      "type" : "RC",
+      "washRules" : [
+        {
+          "duration" : 240,
+          "maximumTemperatureCelsius" : 12
+        },
+        {
+          "duration" : 120,
+          "minimumTemperatureCelsius" : 12
+        }
+      ]
+    },
+    {
+      "availableSizes" : [
+        {
+          "heightCentimeters" : 12.5,
+          "nativeUnit" : "centimeters",
+          "widthCentimeters" : 9.96
+        },
+        {
+          "heightCentimeters" : 17.8,
+          "nativeUnit" : "centimeters",
+          "widthCentimeters" : 12.7
+        },
+        {
+          "heightCentimeters" : 25.4,
+          "nativeUnit" : "centimeters",
+          "widthCentimeters" : 20.3
+        },
+        {
+          "heightCentimeters" : 40.6,
+          "nativeUnit" : "centimeters",
+          "widthCentimeters" : 30.5
+        }
+      ],
+      "id" : "foma-fomaspeed-pan",
+      "manufacturer" : "Foma",
+      "name" : "Fomaspeed PAN",
       "type" : "RC",
       "washRules" : [
         {
@@ -2683,6 +4220,6 @@
       ]
     }
   ],
-  "revision" : "2026-08-19",
+  "revision" : "2027-01-01",
   "schemaVersion" : 1
 }

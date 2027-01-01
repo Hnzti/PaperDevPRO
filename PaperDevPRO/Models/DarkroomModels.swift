@@ -295,8 +295,8 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
         return matching.map(\.duration).max()
     }
 
-    public func availableTemperatures(for paper: Paper, chemicalManufacturer: String) -> [Double] {
-        let temperatures = rules(for: paper, chemicalManufacturer: chemicalManufacturer)
+    public func availableTemperatures(for paper: Paper, chemical: Chemical) -> [Double] {
+        let temperatures = rules(for: paper, chemical: chemical)
             .map(\.temperatureCelsius)
         let uniqueTemperatures = Array(Set(temperatures)).sorted()
 
@@ -310,16 +310,17 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     }
 
     /// True když pro papír existuje aspoň jedno explicitní pravidlo v datasheetu
-    /// (podle `paperID`, jinak podle typu RC/FB u stejné značky). Nezohledňuje teplotu.
-    public func isDocumented(for paper: Paper, chemicalManufacturer: String) -> Bool {
-        !documentedRules(for: paper, chemicalManufacturer: chemicalManufacturer).isEmpty
+    /// (podle `paperID`, jinak podle typu RC/FB – u vývojky jen stejné značky).
+    /// Nezohledňuje teplotu.
+    public func isDocumented(for paper: Paper, chemical: Chemical) -> Bool {
+        !documentedRules(for: paper, chemical: chemical).isEmpty
     }
 
     /// True když pro papír máme použitelné pravidlo – i když je to jen výrobcem
     /// doporučený odhad (`isEstimated`). Rozhoduje o tom, co se nabídne v pickeru;
     /// o pečeť vs. vykřičník rozhoduje `isDocumented`.
-    public func isApplicable(for paper: Paper, chemicalManufacturer: String) -> Bool {
-        !applicableRules(for: paper, chemicalManufacturer: chemicalManufacturer).isEmpty
+    public func isApplicable(for paper: Paper, chemical: Chemical) -> Bool {
+        !applicableRules(for: paper, chemical: chemical).isEmpty
     }
 
     /// True jen když je zobrazený čas **přesně** z datasheetu pro daný papír
@@ -328,17 +329,17 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     public func isDocumented(
         for paper: Paper,
         temperatureCelsius: Double,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> Bool {
-        documentedRules(for: paper, chemicalManufacturer: chemicalManufacturer)
+        documentedRules(for: paper, chemical: chemical)
             .contains { $0.temperatureCelsius == temperatureCelsius }
     }
 
     /// Teploty přímo uvedené v datasheetu pro daný papír (bez vyplnění mezikroků).
-    public func documentedTemperatures(for paper: Paper, chemicalManufacturer: String) -> [Double] {
+    public func documentedTemperatures(for paper: Paper, chemical: Chemical) -> [Double] {
         Array(
             Set(
-                documentedRules(for: paper, chemicalManufacturer: chemicalManufacturer)
+                documentedRules(for: paper, chemical: chemical)
                     .map(\.temperatureCelsius)
             )
         ).sorted()
@@ -347,9 +348,9 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     public func timeRange(
         for paper: Paper,
         temperatureCelsius: Double,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> TimeRange {
-        let rules = rules(for: paper, chemicalManufacturer: chemicalManufacturer)
+        let rules = rules(for: paper, chemical: chemical)
 
         if let exactRule = rules.first(where: { $0.temperatureCelsius == temperatureCelsius }) {
             return exactRule.timeRange
@@ -455,17 +456,19 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     }
 
     /// Pravidla použitelná pro papír – i odhady (`isEstimated`):
-    /// 1) explicitní `paperID`, jinak 2) `paperType` jen u **stejné značky / rodiny**.
+    /// 1) explicitní `paperID`, jinak 2) `paperType`, pokud to role chemie dovolí
+    /// (`Chemical.typeRulesApply`): vývojka, přerušovač a ustalovač u každé značky
+    /// papíru. O pečeti rozhoduje až `documentedRules`.
     private func applicableRules(
         for paper: Paper,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> [ProcessingTimeRule] {
         let exactRules = timeRules.filter { $0.paperID == paper.id }
         if !exactRules.isEmpty {
             return exactRules
         }
 
-        guard DarkroomBrandFamily.sharesDocumentation(chemicalManufacturer, paper.manufacturer) else {
+        guard chemical.typeRulesApply(to: paper) else {
             return []
         }
 
@@ -473,13 +476,18 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     }
 
     /// Pravidla, která jsou pro papír „oficiální“ – bez odhadů. Jen tyto smí
-    /// zobrazit pečeť.
+    /// zobrazit pečeť. Pravidlo podle typu (RC / FB) ji dostane jen tam, kde to
+    /// role chemie dovolí (`Chemical.typeRulesAreDocumented`): obecný čas vývojky
+    /// u papíru cizí značky se použije, ale pečeť nemá.
     private func documentedRules(
         for paper: Paper,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> [ProcessingTimeRule] {
-        applicableRules(for: paper, chemicalManufacturer: chemicalManufacturer)
-            .filter { !$0.isEstimated }
+        let typeRulesAreDocumented = chemical.typeRulesAreDocumented(for: paper)
+
+        return applicableRules(for: paper, chemical: chemical).filter { rule in
+            !rule.isEstimated && (rule.paperID != nil || typeRulesAreDocumented)
+        }
     }
 
     /// Pravidla použitá pro výpočet času. Když pro kombinaci nic nemáme, bere se
@@ -487,9 +495,9 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     /// dřív mohl výsledek záležet na pořadí v katalogu.
     private func rules(
         for paper: Paper,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> [ProcessingTimeRule] {
-        let applicable = applicableRules(for: paper, chemicalManufacturer: chemicalManufacturer)
+        let applicable = applicableRules(for: paper, chemical: chemical)
         if !applicable.isEmpty {
             return Self.deterministicallySorted(applicable)
         }
@@ -654,11 +662,41 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
         "\(manufacturer) \(name)"
     }
 
-    /// True když je pro daný papír zdokumentovaná alespoň jedna kombinace
-    /// (ředění) v datasheetu stejné značky / HARMAN rodiny, nebo explicitní `paperID`.
+    /// Smí se pro papír použít pravidla psaná jen podle typu (RC / FB)?
+    ///
+    /// Vývojka, přerušovač i ustalovač ano, u papíru jakékoli značky: datasheet
+    /// chemie udává obecný čas pro RC a baryt. Čas tónovače se drží značky papíru,
+    /// resp. rodiny HARMAN.
+    func typeRulesApply(to paper: Paper) -> Bool {
+        switch role {
+        case .developer, .stopBath, .fixer:
+            return true
+        case .toner:
+            return DarkroomBrandFamily.sharesDocumentation(manufacturer, paper.manufacturer)
+        }
+    }
+
+    /// Mají pravidla podle typu pro tento papír pečeť „z datasheetu“?
+    ///
+    /// Přerušovač a ustalovač působí na podložku, ne na emulzi, takže jejich čas
+    /// platí pro papír jakékoli značky. Čas vyvolání na emulzi závisí: obecný čas
+    /// vývojky má pečeť jen u papíru stejné značky (rodiny HARMAN); u cizí značky
+    /// se nabídne bez ní.
+    func typeRulesAreDocumented(for paper: Paper) -> Bool {
+        switch role {
+        case .stopBath, .fixer:
+            return true
+        case .developer, .toner:
+            return DarkroomBrandFamily.sharesDocumentation(manufacturer, paper.manufacturer)
+        }
+    }
+
+    /// True když je pro daný papír zdokumentovaná alespoň jedna kombinace (ředění):
+    /// explicitní `paperID`, nebo pravidlo podle typu tam, kde ho role dovolí
+    /// (viz `typeRulesApply`).
     public func isDocumented(for paper: Paper) -> Bool {
         if dilutions.contains(where: {
-            $0.isDocumented(for: paper, chemicalManufacturer: manufacturer)
+            $0.isDocumented(for: paper, chemical: self)
         }) {
             return true
         }
@@ -678,7 +716,7 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
     /// výrobcem odvozených odhadů. Podle toho se chemie nabízí v pickeru.
     public func isApplicable(for paper: Paper) -> Bool {
         if dilutions.contains(where: {
-            $0.isApplicable(for: paper, chemicalManufacturer: manufacturer)
+            $0.isApplicable(for: paper, chemical: self)
         }) {
             return true
         }
@@ -696,8 +734,8 @@ public struct Chemical: Identifiable, Codable, Hashable, Sendable {
     }
 
     public func preferredDilution(for paper: Paper) -> ChemicalDilution {
-        dilutions.first { $0.isDocumented(for: paper, chemicalManufacturer: manufacturer) }
-            ?? dilutions.first { $0.isApplicable(for: paper, chemicalManufacturer: manufacturer) }
+        dilutions.first { $0.isDocumented(for: paper, chemical: self) }
+            ?? dilutions.first { $0.isApplicable(for: paper, chemical: self) }
             ?? dilutions.first
             ?? .stock
     }
@@ -948,7 +986,7 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
                         .timeRange(
                             for: paper,
                             temperatureCelsius: developerTemperatureCelsius,
-                            chemicalManufacturer: developer.manufacturer
+                            chemical: developer
                         )
                         .recommended
                 )
@@ -965,7 +1003,7 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
                         .timeRange(
                             for: paper,
                             temperatureCelsius: stopBathTemperatureCelsius,
-                            chemicalManufacturer: stopBath.manufacturer
+                            chemical: stopBath
                         )
                         .recommended
                 )
@@ -982,7 +1020,7 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
                         .timeRange(
                             for: paper,
                             temperatureCelsius: fixerTemperatureCelsius,
-                            chemicalManufacturer: fixer.manufacturer
+                            chemical: fixer
                         )
                         .recommended
                 )
@@ -1053,7 +1091,7 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
             .timeRange(
                 for: paper,
                 temperatureCelsius: toningTemperatureCelsius,
-                chemicalManufacturer: toner.manufacturer
+                chemical: toner
             )
             .recommended
     }

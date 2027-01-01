@@ -104,59 +104,110 @@ final class DarkroomModelTests: XCTestCase {
             dilution.isDocumented(
                 for: paper,
                 temperatureCelsius: 25,
-                chemicalManufacturer: developer.manufacturer
+                chemical: developer
             )
         )
         XCTAssertFalse(
             dilution.isDocumented(
                 for: paper,
                 temperatureCelsius: 27,
-                chemicalManufacturer: developer.manufacturer
+                chemical: developer
             )
         )
 
         let interpolated = dilution.timeRange(
             for: paper,
             temperatureCelsius: 27,
-            chemicalManufacturer: developer.manufacturer
+            chemical: developer
         )
         let colder = dilution.timeRange(
             for: paper,
             temperatureCelsius: 25,
-            chemicalManufacturer: developer.manufacturer
+            chemical: developer
         )
         let warmer = dilution.timeRange(
             for: paper,
             temperatureCelsius: 30,
-            chemicalManufacturer: developer.manufacturer
+            chemical: developer
         )
 
         XCTAssertLessThan(interpolated.recommended, colder.recommended)
         XCTAssertGreaterThan(interpolated.recommended, warmer.recommended)
     }
 
-    func testCrossBrandCombinationStaysUndocumentedButDeterministic() throws {
+    /// A developer of another brand is offered with the general RC / FB time from its
+    /// own datasheet, but never with the datasheet seal.
+    func testCrossBrandDeveloperIsOfferedWithoutTheSeal() throws {
         let fomaPaper = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomabrom"))
+        let ilfordPaper = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-fb-classic"))
         let ilfordDeveloper = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-multigrade"))
         let dilution = try XCTUnwrap(ilfordDeveloper.dilutions.first)
 
-        XCTAssertFalse(dilution.isApplicable(
-            for: fomaPaper,
-            chemicalManufacturer: ilfordDeveloper.manufacturer
-        ))
+        XCTAssertTrue(ilfordDeveloper.isApplicable(for: fomaPaper))
+        XCTAssertFalse(ilfordDeveloper.isDocumented(for: fomaPaper))
+        XCTAssertTrue(dilution.isApplicable(for: fomaPaper, chemical: ilfordDeveloper))
+        XCTAssertFalse(dilution.isDocumented(for: fomaPaper, chemical: ilfordDeveloper))
+        XCTAssertFalse(
+            dilution.isDocumented(for: fomaPaper, temperatureCelsius: 20, chemical: ilfordDeveloper)
+        )
+        XCTAssertTrue(dilution.documentedTemperatures(for: fomaPaper, chemical: ilfordDeveloper).isEmpty)
+
+        // Same fiber-base time as on its own brand, which does carry the seal.
+        XCTAssertEqual(
+            dilution.timeRange(for: fomaPaper, temperatureCelsius: 20, chemical: ilfordDeveloper),
+            dilution.timeRange(for: ilfordPaper, temperatureCelsius: 20, chemical: ilfordDeveloper)
+        )
+        XCTAssertTrue(
+            dilution.isDocumented(for: ilfordPaper, temperatureCelsius: 20, chemical: ilfordDeveloper)
+        )
+
+        // Foma developers only list Foma papers, so there is no general time to offer.
+        let fomaDeveloper = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomatol-lqn"))
+        XCTAssertFalse(fomaDeveloper.isApplicable(for: ilfordPaper))
 
         let first = dilution.timeRange(
             for: fomaPaper,
             temperatureCelsius: 20,
-            chemicalManufacturer: ilfordDeveloper.manufacturer
+            chemical: ilfordDeveloper
         )
         let second = dilution.timeRange(
             for: fomaPaper,
             temperatureCelsius: 20,
-            chemicalManufacturer: ilfordDeveloper.manufacturer
+            chemical: ilfordDeveloper
         )
 
         XCTAssertEqual(first, second)
+    }
+
+    /// Stop bath and fixer work on the base (RC / FB), not on the emulsion, so their
+    /// datasheet times hold – seal included – for a paper of any brand.
+    func testStopBathAndFixerIgnorePaperBrand() throws {
+        let fomaPaper = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomaspeed-variant"))
+        let ilfordPaper = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-fb-classic"))
+
+        let ilfordStop = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-ilfostop"))
+        let ilfordFixer = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-rapid-fixer"))
+        let fomaStop = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomacitro"))
+        let fomaFixer = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomafix"))
+
+        for chemical in [ilfordStop, ilfordFixer] {
+            XCTAssertTrue(chemical.isApplicable(for: fomaPaper), chemical.id)
+            XCTAssertTrue(chemical.isDocumented(for: fomaPaper), chemical.id)
+        }
+        for chemical in [fomaStop, fomaFixer] {
+            XCTAssertTrue(chemical.isApplicable(for: ilfordPaper), chemical.id)
+            XCTAssertTrue(chemical.isDocumented(for: ilfordPaper), chemical.id)
+        }
+
+        // Ilford Rapid Fixer 1+4 on an RC paper is 30 s whoever made the paper.
+        let rapidFixer = try XCTUnwrap(ilfordFixer.dilutions.first { $0.ratio == "1+4" })
+        XCTAssertEqual(
+            rapidFixer.timeRange(for: fomaPaper, temperatureCelsius: 20, chemical: ilfordFixer).recommended,
+            30
+        )
+        XCTAssertTrue(
+            rapidFixer.isDocumented(for: fomaPaper, temperatureCelsius: 20, chemical: ilfordFixer)
+        )
     }
 
     func testEstimatedFlagSurvivesEncodingAndOldDataDecodesAsNotEstimated() throws {

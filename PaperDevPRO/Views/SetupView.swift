@@ -591,7 +591,7 @@ struct SetupView: View {
                         selectedDeveloperDilution = developer.preferredDilution(for: selectedPaper)
                         selectedDeveloperTemperature = firstTemperature(
                             for: selectedDeveloperDilution,
-                            chemicalManufacturer: developer.manufacturer
+                            chemical: developer
                         )
                         activePicker = nil
                     }
@@ -602,12 +602,12 @@ struct SetupView: View {
                 title: copy.pickDeveloperDilution,
                 dilutions: documentedDilutions(for: selectedDeveloper),
                 selectedDilution: selectedDeveloperDilution,
-                chemicalManufacturer: selectedDeveloper.manufacturer
+                chemical: selectedDeveloper
             ) { dilution in
                 selectedDeveloperDilution = dilution
                 selectedDeveloperTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedDeveloper.manufacturer
+                    chemical: selectedDeveloper
                 )
             }
         case .developerVolume:
@@ -617,7 +617,7 @@ struct SetupView: View {
                 title: copy.pickDeveloperTemperature,
                 temperatures: availableTemperatures(
                     for: selectedDeveloperDilution,
-                    chemicalManufacturer: selectedDeveloper.manufacturer
+                    chemical: selectedDeveloper
                 ),
                 selectedTemperature: selectedDeveloperTemperature
             ) { temperature in
@@ -636,7 +636,7 @@ struct SetupView: View {
                         selectedStopBathDilution = stopBath.preferredDilution(for: selectedPaper)
                         selectedStopBathTemperature = firstTemperature(
                             for: selectedStopBathDilution,
-                            chemicalManufacturer: stopBath.manufacturer
+                            chemical: stopBath
                         )
                         activePicker = nil
                     }
@@ -647,12 +647,12 @@ struct SetupView: View {
                 title: copy.pickStopBathDilution,
                 dilutions: documentedDilutions(for: selectedStopBath),
                 selectedDilution: selectedStopBathDilution,
-                chemicalManufacturer: selectedStopBath.manufacturer
+                chemical: selectedStopBath
             ) { dilution in
                 selectedStopBathDilution = dilution
                 selectedStopBathTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedStopBath.manufacturer
+                    chemical: selectedStopBath
                 )
             }
         case .stopBathVolume:
@@ -662,7 +662,7 @@ struct SetupView: View {
                 title: copy.pickStopBathTemperature,
                 temperatures: availableTemperatures(
                     for: selectedStopBathDilution,
-                    chemicalManufacturer: selectedStopBath.manufacturer
+                    chemical: selectedStopBath
                 ),
                 selectedTemperature: selectedStopBathTemperature
             ) { temperature in
@@ -681,7 +681,7 @@ struct SetupView: View {
                         selectedFixerDilution = fixer.preferredDilution(for: selectedPaper)
                         selectedFixerTemperature = firstTemperature(
                             for: selectedFixerDilution,
-                            chemicalManufacturer: fixer.manufacturer
+                            chemical: fixer
                         )
                         activePicker = nil
                     }
@@ -692,12 +692,12 @@ struct SetupView: View {
                 title: copy.pickFixerDilution,
                 dilutions: documentedDilutions(for: selectedFixer),
                 selectedDilution: selectedFixerDilution,
-                chemicalManufacturer: selectedFixer.manufacturer
+                chemical: selectedFixer
             ) { dilution in
                 selectedFixerDilution = dilution
                 selectedFixerTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedFixer.manufacturer
+                    chemical: selectedFixer
                 )
             }
         case .fixerVolume:
@@ -707,7 +707,7 @@ struct SetupView: View {
                 title: copy.pickFixerTemperature,
                 temperatures: availableTemperatures(
                     for: selectedFixerDilution,
-                    chemicalManufacturer: selectedFixer.manufacturer
+                    chemical: selectedFixer
                 ),
                 selectedTemperature: selectedFixerTemperature
             ) { temperature in
@@ -751,7 +751,7 @@ struct SetupView: View {
                         selectedTonerDilution = toner.preferredDilution(for: selectedPaper)
                         selectedTonerTemperature = firstTemperature(
                             for: selectedTonerDilution,
-                            chemicalManufacturer: toner.manufacturer
+                            chemical: toner
                         )
                         activePicker = nil
                     }
@@ -762,12 +762,12 @@ struct SetupView: View {
                 title: copy.pickTonerDilution,
                 dilutions: documentedDilutions(for: selectedToner),
                 selectedDilution: selectedTonerDilution,
-                chemicalManufacturer: selectedToner.manufacturer
+                chemical: selectedToner
             ) { dilution in
                 selectedTonerDilution = dilution
                 selectedTonerTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedToner.manufacturer
+                    chemical: selectedToner
                 )
             }
         case .tonerVolume:
@@ -777,7 +777,7 @@ struct SetupView: View {
                 title: copy.pickToningBathTemperature,
                 temperatures: availableTemperatures(
                     for: selectedTonerDilution,
-                    chemicalManufacturer: selectedToner.manufacturer
+                    chemical: selectedToner
                 ),
                 selectedTemperature: selectedTonerTemperature
             ) { temperature in
@@ -825,18 +825,18 @@ struct SetupView: View {
         title: String,
         dilutions: [ChemicalDilution],
         selectedDilution: ChemicalDilution,
-        chemicalManufacturer: String,
+        chemical: Chemical,
         onSelect: @escaping (ChemicalDilution) -> Void
     ) -> some View {
         selectionSheet(title: title) {
             ForEach(dilutions) { dilution in
-                let temperature = firstTemperature(for: dilution, chemicalManufacturer: chemicalManufacturer)
+                let temperature = firstTemperature(for: dilution, chemical: chemical)
                 let subtitle = dilution.timeRules.isEmpty
                     ? copy.timeVisual
                     : dilution.timeRange(
                         for: selectedPaper,
                         temperatureCelsius: temperature,
-                        chemicalManufacturer: chemicalManufacturer
+                        chemical: chemical
                     ).displayText
                 selectionButton(
                     title: dilution.ratio,
@@ -1327,14 +1327,14 @@ struct SetupView: View {
             divider
             temperatureRow(
                 dilution: selectedDeveloperDilution,
-                chemicalManufacturer: selectedDeveloper.manufacturer,
+                chemical: selectedDeveloper,
                 temperature: selectedDeveloperTemperature,
                 picker: .developerTemperature
             )
             divider
             timeRow(
                 dilution: selectedDeveloperDilution,
-                chemicalManufacturer: selectedDeveloper.manufacturer,
+                chemical: selectedDeveloper,
                 temperatureCelsius: selectedDeveloperTemperature
             )
             divider
@@ -1372,14 +1372,14 @@ struct SetupView: View {
             divider
             temperatureRow(
                 dilution: selectedStopBathDilution,
-                chemicalManufacturer: selectedStopBath.manufacturer,
+                chemical: selectedStopBath,
                 temperature: selectedStopBathTemperature,
                 picker: .stopBathTemperature
             )
             divider
             timeRow(
                 dilution: selectedStopBathDilution,
-                chemicalManufacturer: selectedStopBath.manufacturer,
+                chemical: selectedStopBath,
                 temperatureCelsius: selectedStopBathTemperature
             )
             divider
@@ -1417,14 +1417,14 @@ struct SetupView: View {
             divider
             temperatureRow(
                 dilution: selectedFixerDilution,
-                chemicalManufacturer: selectedFixer.manufacturer,
+                chemical: selectedFixer,
                 temperature: selectedFixerTemperature,
                 picker: .fixerTemperature
             )
             divider
             timeRow(
                 dilution: selectedFixerDilution,
-                chemicalManufacturer: selectedFixer.manufacturer,
+                chemical: selectedFixer,
                 temperatureCelsius: selectedFixerTemperature
             )
             divider
@@ -1492,14 +1492,14 @@ struct SetupView: View {
                 divider
                 temperatureRow(
                     dilution: selectedTonerDilution,
-                    chemicalManufacturer: selectedToner.manufacturer,
+                    chemical: selectedToner,
                     temperature: selectedTonerTemperature,
                     picker: .tonerTemperature
                 )
                 divider
                 timeRow(
                     dilution: selectedTonerDilution,
-                    chemicalManufacturer: selectedToner.manufacturer,
+                    chemical: selectedToner,
                     temperatureCelsius: selectedTonerTemperature
                 )
                 if selectedTonerDilution.timeRules.isEmpty {
@@ -1663,7 +1663,7 @@ struct SetupView: View {
                 if isToningEnabled {
                     selectedTonerTemperature = firstTemperature(
                         for: selectedTonerDilution,
-                        chemicalManufacturer: selectedToner.manufacturer
+                        chemical: selectedToner
                     )
                 }
             }
@@ -1684,11 +1684,11 @@ struct SetupView: View {
     @ViewBuilder
     private func temperatureRow(
         dilution: ChemicalDilution,
-        chemicalManufacturer: String,
+        chemical: Chemical,
         temperature: Double,
         picker: SetupPicker
     ) -> some View {
-        if availableTemperatures(for: dilution, chemicalManufacturer: chemicalManufacturer).count > 1 {
+        if availableTemperatures(for: dilution, chemical: chemical).count > 1 {
             pickerRow(title: copy.rowTemperature, value: temperatureText(temperature), picker: picker)
         } else {
             readOnlyRow(title: copy.rowTemperature, value: temperatureText(temperature))
@@ -1697,21 +1697,21 @@ struct SetupView: View {
 
     private func timeRow(
         dilution: ChemicalDilution,
-        chemicalManufacturer: String,
+        chemical: Chemical,
         temperatureCelsius: Double
     ) -> some View {
         let hasPrintedTime = !dilution.timeRules.isEmpty
         let documented = hasPrintedTime && dilution.isDocumented(
             for: selectedPaper,
             temperatureCelsius: temperatureCelsius,
-            chemicalManufacturer: chemicalManufacturer
+            chemical: chemical
         )
         let value = hasPrintedTime
             ? dilution
                 .timeRange(
                     for: selectedPaper,
                     temperatureCelsius: temperatureCelsius,
-                    chemicalManufacturer: chemicalManufacturer
+                    chemical: chemical
                 )
                 .displayText
             : copy.timeVisual
@@ -1855,11 +1855,11 @@ struct SetupView: View {
 
     private func availableTemperatures(
         for dilution: ChemicalDilution,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> [Double] {
         let temperatures = dilution.availableTemperatures(
             for: selectedPaper,
-            chemicalManufacturer: chemicalManufacturer
+            chemical: chemical
         )
 
         // In Fahrenheit mode the wheel steps by whole °F instead of showing
@@ -1868,34 +1868,34 @@ struct SetupView: View {
             celsius: temperatures.isEmpty ? [20] : temperatures,
             documented: dilution.documentedTemperatures(
                 for: selectedPaper,
-                chemicalManufacturer: chemicalManufacturer
+                chemical: chemical
             )
         )
     }
 
     private func firstTemperature(
         for dilution: ChemicalDilution,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> Double {
-        availableTemperatures(for: dilution, chemicalManufacturer: chemicalManufacturer).first ?? 20
+        availableTemperatures(for: dilution, chemical: chemical).first ?? 20
     }
 
     private func normalizeTemperatures() {
         selectedDeveloperTemperature = firstTemperature(
             for: selectedDeveloperDilution,
-            chemicalManufacturer: selectedDeveloper.manufacturer
+            chemical: selectedDeveloper
         )
         selectedStopBathTemperature = firstTemperature(
             for: selectedStopBathDilution,
-            chemicalManufacturer: selectedStopBath.manufacturer
+            chemical: selectedStopBath
         )
         selectedFixerTemperature = firstTemperature(
             for: selectedFixerDilution,
-            chemicalManufacturer: selectedFixer.manufacturer
+            chemical: selectedFixer
         )
         selectedTonerTemperature = firstTemperature(
             for: selectedTonerDilution,
-            chemicalManufacturer: selectedToner.manufacturer
+            chemical: selectedToner
         )
     }
 
@@ -1924,7 +1924,7 @@ struct SetupView: View {
 
     private func documentedDilutions(for chemical: Chemical) -> [ChemicalDilution] {
         let applicable = chemical.dilutions.filter { dilution in
-            if dilution.isApplicable(for: selectedPaper, chemicalManufacturer: chemical.manufacturer) {
+            if dilution.isApplicable(for: selectedPaper, chemical: chemical) {
                 return true
             }
 
@@ -1965,6 +1965,7 @@ struct SetupView: View {
 
     private func applyPaperSelection(_ paper: Paper) {
         let previousSize = selectedPaperSize
+        let previousPaper = selectedPaper
         selectedPaper = paper
         if paper.availableSizes.contains(where: { $0.id == previousSize.id }) {
             selectedPaperSize = previousSize
@@ -1974,7 +1975,7 @@ struct SetupView: View {
             selectedPaperSize = paper.availableSizes.first ?? previousSize
         }
         applyTestStripPaperSelection(paper)
-        syncChemistry(to: paper)
+        syncChemistry(from: previousPaper, to: paper)
         normalizeTemperatures()
     }
 
@@ -1990,14 +1991,27 @@ struct SetupView: View {
         }
     }
 
-    private func syncChemistry(to paper: Paper) {
-        if !selectedDeveloper.isApplicable(for: paper),
-           let developer = DarkroomCatalog.developers.first(where: { $0.isApplicable(for: paper) }) {
+    private func syncChemistry(from previousPaper: Paper, to paper: Paper) {
+        // The developer follows the paper's brand: one that had the datasheet seal on the
+        // previous paper and loses it on the new one gives way to a sealed developer. A
+        // developer the user chose across brands (no seal before either) stays.
+        let sealedDeveloper = DarkroomCatalog.developers.first { $0.isDocumented(for: paper) }
+        let developerFollowsBrand = selectedDeveloper.isDocumented(for: previousPaper)
+            && !selectedDeveloper.isDocumented(for: paper)
+        let developerReplacement: Chemical? = if !selectedDeveloper.isApplicable(for: paper) {
+            sealedDeveloper ?? DarkroomCatalog.developers.first { $0.isApplicable(for: paper) }
+        } else if developerFollowsBrand {
+            sealedDeveloper
+        } else {
+            nil
+        }
+
+        if let developer = developerReplacement {
             selectedDeveloper = developer
             selectedDeveloperDilution = developer.preferredDilution(for: paper)
         } else if !selectedDeveloperDilution.isApplicable(
             for: paper,
-            chemicalManufacturer: selectedDeveloper.manufacturer
+            chemical: selectedDeveloper
         ) {
             selectedDeveloperDilution = selectedDeveloper.preferredDilution(for: paper)
         }
@@ -2008,7 +2022,7 @@ struct SetupView: View {
             selectedStopBathDilution = stopBath.preferredDilution(for: paper)
         } else if !selectedStopBathDilution.isApplicable(
             for: paper,
-            chemicalManufacturer: selectedStopBath.manufacturer
+            chemical: selectedStopBath
         ) {
             selectedStopBathDilution = selectedStopBath.preferredDilution(for: paper)
         }
@@ -2019,7 +2033,7 @@ struct SetupView: View {
             selectedFixerDilution = fixer.preferredDilution(for: paper)
         } else if !selectedFixerDilution.isApplicable(
             for: paper,
-            chemicalManufacturer: selectedFixer.manufacturer
+            chemical: selectedFixer
         ) {
             selectedFixerDilution = selectedFixer.preferredDilution(for: paper)
         }
@@ -2031,7 +2045,7 @@ struct SetupView: View {
                 selectedTonerDilution = toner.preferredDilution(for: paper)
                 selectedTonerTemperature = firstTemperature(
                     for: selectedTonerDilution,
-                    chemicalManufacturer: toner.manufacturer
+                    chemical: toner
                 )
             } else if DarkroomCatalog.toners.contains(where: { $0.isApplicable(for: paper) }) == false {
                 isToningEnabled = false
