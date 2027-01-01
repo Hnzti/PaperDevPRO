@@ -255,6 +255,22 @@ public enum ChemicalRole: String, Codable, Hashable, CaseIterable, Sendable {
     }
 }
 
+/// A fixer bath (chemical + dilution) a maker names as a condition for a shorter wash.
+public struct WashAidFixerCondition: Codable, Hashable, Sendable {
+    public let fixerID: String
+    public let ratio: String
+
+    public init(fixerID: String, ratio: String) {
+        self.fixerID = fixerID
+        self.ratio = ratio
+    }
+
+    func matches(fixer: Chemical, dilution: ChemicalDilution) -> Bool {
+        fixer.id == fixerID
+            && dilution.normalizedRatio == ChemicalDilution(ratio: ratio).normalizedRatio
+    }
+}
+
 /// What the maker of a wash aid says about the steps around its bath.
 public struct WashAidProcedure: Codable, Hashable, Sendable {
     /// Timed wash in water between the fixer and the bath, when the maker asks for one.
@@ -267,19 +283,28 @@ public struct WashAidProcedure: Codable, Hashable, Sendable {
     public let washAfterIsForOwnBrandOnly: Bool
     /// Coldest wash water the shortened wash is given for.
     public let washAfterMinimumTemperatureCelsius: Double?
+    /// An even shorter final wash the maker gives only after one of
+    /// `shortWashFixers` (ILFORD: 5 minutes after RAPID FIXER or HYPAM 1+4).
+    public let shortWashAfter: TimeInterval?
+    /// Fixer baths `shortWashAfter` is tied to. Optional so older files still decode.
+    public let shortWashFixers: [WashAidFixerCondition]?
 
     public init(
         rinseBefore: TimeInterval? = nil,
         washAfter: TimeInterval? = nil,
         washAfterFactor: Double? = nil,
         washAfterIsForOwnBrandOnly: Bool = false,
-        washAfterMinimumTemperatureCelsius: Double? = nil
+        washAfterMinimumTemperatureCelsius: Double? = nil,
+        shortWashAfter: TimeInterval? = nil,
+        shortWashFixers: [WashAidFixerCondition]? = nil
     ) {
         self.rinseBefore = rinseBefore
         self.washAfter = washAfter
         self.washAfterFactor = washAfterFactor
         self.washAfterIsForOwnBrandOnly = washAfterIsForOwnBrandOnly
         self.washAfterMinimumTemperatureCelsius = washAfterMinimumTemperatureCelsius
+        self.shortWashAfter = shortWashAfter
+        self.shortWashFixers = shortWashFixers
     }
 }
 
@@ -334,11 +359,14 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
 
     /// Final wash after this wash aid. It is never longer than the paper's own wash,
     /// and it stays the paper's own wash whenever the maker's shortened time does not
-    /// cover this paper or this water temperature.
+    /// cover this paper or this water temperature. The shortest time some makers give
+    /// is tied to the fixer bath used, so it needs the fixer to be applied.
     public func washDurationAfterWashAid(
         for paper: Paper,
         waterTemperatureCelsius: Double,
-        chemical: Chemical
+        chemical: Chemical,
+        fixer: Chemical? = nil,
+        fixerDilution: ChemicalDilution? = nil
     ) -> TimeInterval {
         let paperWash = paper.washDuration(for: waterTemperatureCelsius)
         guard let washAid else { return paperWash }
@@ -349,6 +377,15 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
         if washAid.washAfterIsForOwnBrandOnly,
            !DarkroomBrandFamily.sharesDocumentation(chemical.manufacturer, paper.manufacturer) {
             return paperWash
+        }
+
+        if let shortWashAfter = washAid.shortWashAfter,
+           let fixer,
+           let fixerDilution,
+           washAid.shortWashFixers?.contains(where: {
+               $0.matches(fixer: fixer, dilution: fixerDilution)
+           }) == true {
+            return min(paperWash, shortWashAfter)
         }
 
         if let washAfter = washAid.washAfter {
@@ -1209,7 +1246,9 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
                             $0.dilution.washDurationAfterWashAid(
                                 for: paper,
                                 waterTemperatureCelsius: washTemperatureCelsius,
-                                chemical: $0.chemical
+                                chemical: $0.chemical,
+                                fixer: fixer,
+                                fixerDilution: fixerDilution
                             )
                         } ?? paper.washDuration(for: washTemperatureCelsius)
                     )

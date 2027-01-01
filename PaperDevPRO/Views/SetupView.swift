@@ -303,7 +303,9 @@ struct SetupView: View {
         return selectedWashAidDilution.washDurationAfterWashAid(
             for: selectedPaper,
             waterTemperatureCelsius: washTemperature,
-            chemical: selectedWashAid
+            chemical: selectedWashAid,
+            fixer: selectedFixer,
+            fixerDilution: selectedFixerDilution
         )
     }
 
@@ -328,6 +330,12 @@ struct SetupView: View {
             || old.fixerDilutionID != new.fixerDilutionID
             || old.fixerTemperature != new.fixerTemperature {
             phaseDurationOverrides[.fixer] = nil
+        }
+        // A wash aid's shortest wash can depend on the fixer bath, so another fixer
+        // or dilution makes a manual wash time stale while a wash aid is in use.
+        if !new.washAidKey.isEmpty,
+           old.fixerID != new.fixerID || old.fixerDilutionID != new.fixerDilutionID {
+            phaseDurationOverrides[.wash] = nil
         }
         if old.washTemperature != new.washTemperature {
             phaseDurationOverrides[.wash] = nil

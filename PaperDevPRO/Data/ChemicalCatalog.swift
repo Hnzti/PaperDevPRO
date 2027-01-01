@@ -165,9 +165,12 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(minimum: 120, maximum: 240)
                         )
                     ],
+                    // „Vývojky pro zpracování černobílých fotopapírů“ (FOMA 04/23): jedno
+                    // balení (2,5 l roztoku) zpracuje 3,75 m² barytu nebo 7,5 m² RC,
+                    // tedy 1,5 / 3 m² na litr.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 3.75),
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 7.5)
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5),
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.0)
                     ]
                 )
             ]
@@ -240,11 +243,9 @@ enum ChemicalCatalog {
                             temperatureCelsius: 24,
                             timeRange: TimeRange(minimum: 30, maximum: 48)
                         )
-                    ],
-                    capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.5),
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.0)
                     ]
+                    // Vydatnost list FOMA GD-L (02/22) uvádí jen pro ředění 1+2, pro 1+3
+                    // žádnou – proto tu není.
                 )
             ]
         ),
@@ -335,6 +336,9 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(minimum: 120, maximum: 240)
                         )
                     ],
+                    // „Vývojky pro zpracování černobílých fotopapírů“ (FOMA 04/23): jedno
+                    // balení (1 l neředěného roztoku) zpracuje 1,5 m² papíru Fomatone MG
+                    // Classic nebo Retrobrom Sp. Pro RC papíry list vydatnost neuvádí.
                     capacityRules: [
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5)
                     ]
@@ -353,8 +357,9 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(minimum: 300, maximum: 420)
                         )
                     ],
+                    // 1 l neředěného roztoku dá 2 l lázně 1+1: 1,5 m² / 2 = 0,75 m² na litr.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5)
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 0.75)
                     ]
                 ),
                 ChemicalDilution(
@@ -371,8 +376,9 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(minimum: 540, maximum: 840)
                         )
                     ],
+                    // 1 l neředěného roztoku dá 4 l lázně 1+3: 1,5 m² / 4 = 0,375 m² na litr.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5)
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 0.375)
                     ]
                 )
             ]
@@ -479,7 +485,9 @@ enum ChemicalCatalog {
                 // Two-bath sulphide toner (bleach A + toner B), both mixed 1+9.
                 // Datasheet: bleach 2–3 min at 25 °C. Bath B is visual (until the
                 // darkest areas are toned). Final wash follows the paper's wash rules.
-                // Capacity: 5 m² from 5 L working solution → 1.0 m²/L, RC and FB.
+                // Capacity (Fomatoner Sepia sheet, FOMA 04/25): one set (2 x 250 ml of
+                // concentrate = 2.5 L of each bath) tones about 5 m² → 2.0 m² per litre
+                // of bath, RC and FB.
                 ChemicalDilution(
                     ratio: "1+9",
                     timeRules: [
@@ -495,8 +503,8 @@ enum ChemicalCatalog {
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.0),
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.0)
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0),
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0)
                     ]
                 )
             ]
@@ -675,22 +683,44 @@ enum ChemicalCatalog {
             name: "HARMAN WARMTONE",
             role: .developer,
             dilutions: [
+                // "HARMAN Warmtone Paper Developer" technical information (April 2015),
+                // dish/tray at 20 °C: RC papers 2 min (range 1½–3), FB papers 3 min
+                // (range 2½–5). One litre of concentrate at 1+9 develops 600 RC or
+                // 350 FB sheets 8x10 in → 60 / 35 sheets per litre of working solution
+                // = 3.1 / 1.8 m².
                 ChemicalDilution(
                     ratio: "1+9",
                     timeRules: [
                         ProcessingTimeRule(
-                            paperType: .fiberBased,
+                            paperType: .resinCoated,
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 90, maximum: 180)
                         ),
                         ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 150, maximum: 300)
+                        ),
+                        // MULTIGRADE FB WARMTONE sheet (July 2018) prints its own, shorter
+                        // time for this developer: 1:30–3:00.
+                        ProcessingTimeRule(
                             paperID: "ilford-multigrade-fb-warmtone",
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 90, maximum: 180)
+                        ),
+                        // The developer sheet excludes MULTIGRADE RC COOLTONE from the RC
+                        // time ("slow to develop") and prints none for it. Estimated as
+                        // double the RC time, as ILFORD advises for its other developers.
+                        ProcessingTimeRule(
+                            paperID: "ilford-multigrade-rc-cooltone",
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 180, maximum: 360),
+                            isEstimated: true
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.6)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.1),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.8)
                     ]
                 )
             ]
@@ -847,6 +877,9 @@ enum ChemicalCatalog {
             name: "ILFOFIX II",
             role: .fixer,
             dilutions: [
+                // ILFORD "B&W Paper Developers" (July 2010) fixing table: stock, RC 2 min,
+                // FB 3 min. No ILFORD sheet prints a paper capacity for ILFOFIX II, so
+                // none is stored.
                 ChemicalDilution(
                     ratio: "stock",
                     timeRules: [
@@ -860,10 +893,6 @@ enum ChemicalCatalog {
                             temperatureCelsius: 20,
                             timeRange: TimeRange(seconds: 180)
                         )
-                    ],
-                    capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4.0),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
                     ]
                 )
             ]
@@ -990,22 +1019,20 @@ enum ChemicalCatalog {
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.8)
                     ]
                 ),
-                // Datasheet u 1+4 uvádí jen vydatnost a to, že se čas zkracuje,
-                // konkrétní doby ne – proto odhad.
+                // "Kentmere Paper Photochemicals" (rev. F26B, June 2026) prints the 1+4
+                // times too: RC 1:30, FB 3:00 at 20 °C.
                 ChemicalDilution(
                     ratio: "1+4",
                     timeRules: [
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 90),
-                            isEstimated: true
+                            timeRange: TimeRange(seconds: 90)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 180),
-                            isEstimated: true
+                            timeRange: TimeRange(seconds: 180)
                         )
                     ],
                     capacityRules: [
@@ -2104,12 +2131,15 @@ enum ChemicalCatalog {
     /// about the rinse before the bath and the wash after it; where the maker says
     /// nothing, the paper's own wash time stays.
     static let washAids: [Chemical] = [
-        // ILFORD WASHAID (ILFORD Technical Information "Washing photographic film &
-        // papers", and "Optimum permanence wash sequence for FB papers"): at 18–24 °C
-        // including the wash water – first wash 5 min, WASHAID 1+4 for 10 min, final
-        // wash 5 min. ILFORD gives the sequence for its own papers and non-hardening
-        // fixers and warns that other makers' papers may need longer, so the 5 minute
-        // wash is applied to ILFORD / HARMAN papers only. No capacity is published.
+        // ILFORD WASHAID. "ILFOSTOP, ILFOTOL, WASHAID" technical information (updated
+        // Dec 2017): 1+4, FB paper 10 min, 40 sheets 8x10 in (2 m²) per litre; wash
+        // 5 min, WASHAID 10 min, final wash 20 min, water at 18–24 °C.
+        // The 5 minute final wash belongs to the optimum permanence sequence only,
+        // which "replaces the standard fixing and washing sequence": fixing for 1 min
+        // in RAPID FIXER 1+4 (same sheet) or HYPAM 1+4 (ILFORD FB paper sheets, e.g.
+        // MULTIGRADE FB WARMTONE, Jul 2018). After any other fixer bath the 20 minutes
+        // apply. ILFORD gives both for its own papers, so they are applied to
+        // ILFORD / HARMAN papers only.
         Chemical(
             id: "ilford-washaid",
             manufacturer: "Ilford",
@@ -2125,11 +2155,19 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(seconds: 600)
                         )
                     ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                    ],
                     washAid: WashAidProcedure(
                         rinseBefore: 5 * 60,
-                        washAfter: 5 * 60,
+                        washAfter: 20 * 60,
                         washAfterIsForOwnBrandOnly: true,
-                        washAfterMinimumTemperatureCelsius: 18
+                        washAfterMinimumTemperatureCelsius: 18,
+                        shortWashAfter: 5 * 60,
+                        shortWashFixers: [
+                            WashAidFixerCondition(fixerID: "ilford-rapid-fixer", ratio: "1+4"),
+                            WashAidFixerCondition(fixerID: "ilford-hypam", ratio: "1+4")
+                        ]
                     )
                 )
             ]

@@ -354,9 +354,26 @@ final class DarkroomModelTests: XCTestCase {
         XCTAssertFalse(ProcessPhase.rinse.isTransfer)
     }
 
-    /// ILFORD's sequence for its own fiber-base papers: wash 5, WASHAID 10, wash 5.
+    private func withFixer(
+        _ session: DevelopmentSession,
+        fixerID: String,
+        ratio: String
+    ) throws -> DevelopmentSession {
+        var session = session
+        let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: fixerID))
+        session.fixer = fixer
+        session.fixerDilution = try XCTUnwrap(fixer.dilutions.first { $0.ratio == ratio })
+        return session
+    }
+
+    /// ILFORD's standard sequence for its own fiber-base papers: wash 5, WASHAID 10,
+    /// final wash 20 (technical information "ILFOSTOP, ILFOTOL, WASHAID").
     func testIlfordWashaidAddsTheFirstWashAndShortensTheFinalOneOnIlfordPaper() throws {
-        let session = try fiberSession(paperID: "ilford-multigrade-fb-classic", washAidID: "ilford-washaid")
+        let session = try withFixer(
+            fiberSession(paperID: "ilford-multigrade-fb-classic", washAidID: "ilford-washaid"),
+            fixerID: "foma-fomafix",
+            ratio: "1+5"
+        )
         XCTAssertEqual(session.paper.washDuration(for: 20), 45 * 60)
 
         let phases = session.resolvedPhases()
@@ -365,10 +382,38 @@ final class DarkroomModelTests: XCTestCase {
         ])
         XCTAssertEqual(phases.first { $0.phase == .rinse }?.duration, 5 * 60)
         XCTAssertEqual(phases.first { $0.phase == .washAid }?.duration, 10 * 60)
-        XCTAssertEqual(phases.last?.duration, 5 * 60)
+        XCTAssertEqual(phases.last?.duration, 20 * 60)
     }
 
-    /// ILFORD states the 5 minute wash for its own papers at 18–24 °C. Outside that
+    /// The 5 minute final wash is ILFORD's optimum permanence sequence, which fixes in
+    /// RAPID FIXER or HYPAM 1+4. Any other fixer bath keeps the standard 20 minutes.
+    func testIlfordFiveMinuteWashNeedsRapidFixerOrHypamAtOnePlusFour() throws {
+        let base = try fiberSession(paperID: "ilford-multigrade-fb-classic", washAidID: "ilford-washaid")
+
+        for fixerID in ["ilford-rapid-fixer", "ilford-hypam"] {
+            let strong = try withFixer(base, fixerID: fixerID, ratio: "1+4")
+            XCTAssertEqual(strong.resolvedPhases().last?.duration, 5 * 60, fixerID)
+            XCTAssertEqual(strong.resolvedPhases().first { $0.phase == .rinse }?.duration, 5 * 60, fixerID)
+            XCTAssertEqual(strong.resolvedPhases().first { $0.phase == .washAid }?.duration, 10 * 60, fixerID)
+
+            let weak = try withFixer(base, fixerID: fixerID, ratio: "1+9")
+            XCTAssertEqual(weak.resolvedPhases().last?.duration, 20 * 60, fixerID)
+        }
+
+        let kentmere = try withFixer(base, fixerID: "kentmere-fixer", ratio: "1+4")
+        XCTAssertEqual(kentmere.resolvedPhases().last?.duration, 20 * 60)
+
+        // Neither time reaches another maker's paper or cold water, whatever the fixer.
+        var onFoma = try withFixer(base, fixerID: "ilford-rapid-fixer", ratio: "1+4")
+        onFoma.paper = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomabrom"))
+        XCTAssertEqual(onFoma.resolvedPhases().last?.duration, 30 * 60)
+
+        var cold = try withFixer(base, fixerID: "ilford-rapid-fixer", ratio: "1+4")
+        cold.washTemperatureCelsius = 15
+        XCTAssertEqual(cold.resolvedPhases().last?.duration, 45 * 60)
+    }
+
+    /// ILFORD states its shortened wash for its own papers at 18–24 °C. Outside that
     /// the paper's own wash time stays – it is never guessed shorter.
     func testIlfordShortWashDoesNotReachOtherBrandsOrColdWater() throws {
         let onFoma = try fiberSession(paperID: "foma-fomabrom", washAidID: "ilford-washaid")
