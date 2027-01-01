@@ -204,7 +204,6 @@ struct AppCopy {
     var minutesLabel: String { t("minutesLabel") }
     var minutesUnit: String { t("minutesUnit") }
     var noPresetSaved: String { t("noPresetSaved") }
-    var notificationRunCompleteBody: String { t("notificationRunCompleteBody") }
     var overwritePreset: String { t("overwritePreset") }
     var paper: String { t("paper") }
     var pause: String { t("pause") }

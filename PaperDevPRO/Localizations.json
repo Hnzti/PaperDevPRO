@@ -2849,25 +2849,6 @@
     "ja": "インチ",
     "zh": "英寸"
   },
-  "notificationRunCompleteBody": {
-    "cs": "Proces je dokončený.",
-    "en": "The process is complete.",
-    "de": "Der Prozess ist abgeschlossen.",
-    "fr": "Le processus est terminé.",
-    "es": "El proceso ha terminado.",
-    "it": "Il processo è completato.",
-    "sl": "Postopek je končan.",
-    "uk": "Процес завершено.",
-    "sv": "Processen är klar.",
-    "fi": "Käsittely on valmis.",
-    "nb": "Prosessen er fullført.",
-    "da": "Processen er fuldført.",
-    "sk": "Proces je dokončený.",
-    "ru": "Процесс завершён.",
-    "el": "Η διαδικασία ολοκληρώθηκε.",
-    "ja": "処理が完了しました。",
-    "zh": "处理已完成。"
-  },
   "finishedRunNotice": {
     "cs": "Tento papír už je dokončený. Změny přepíšou jeho časy i zapsanou spotřebu chemie.",
     "en": "This sheet is already finished. Changes overwrite its times and its recorded chemistry usage.",

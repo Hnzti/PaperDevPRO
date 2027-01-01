@@ -56,6 +56,9 @@ struct SetupView: View {
     @State private var isStopBathUsageSynced = true
     @State private var isFixerUsageSynced = true
     @State private var phaseDurationOverrides: [ProcessPhase: Int]
+    /// Paper + chemistry + temperatures of the preset that was just loaded. Its manual
+    /// times belong to exactly that combination, so they must not be cleaned up as stale.
+    @State private var appliedOverrideIdentity: SetupOverrideIdentity?
     /// Stable identity for `computedSession`. A fresh `UUID()` per evaluation made the
     /// session compare unequal on every redraw, which broke `ForEach` and change tracking.
     @State private var sessionID: UUID
@@ -181,7 +184,7 @@ struct SetupView: View {
             guard !isResettingProject else { return }
             onApply(session)
         }
-        .sheet(item: $activePicker) { picker in
+        .sheet(item: $activePicker, onDismiss: registerSelectedVolumes) { picker in
             AnyView(pickerSheet(for: picker))
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.hidden)
@@ -203,13 +206,20 @@ struct SetupView: View {
     private var setupChangeTrackers: some View {
         Color.clear
             .accessibilityHidden(true)
-            .onChange(of: volumeSnapshot) { _, snapshot in
-                registerVolume(snapshot.developer, chemical: selectedDeveloper, dilution: selectedDeveloperDilution)
-                registerVolume(snapshot.stopBath, chemical: selectedStopBath, dilution: selectedStopBathDilution)
-                registerVolume(snapshot.fixer, chemical: selectedFixer, dilution: selectedFixerDilution)
-                registerVolume(snapshot.toner, chemical: selectedToner, dilution: selectedTonerDilution)
+            .onChange(of: volumeSnapshot) { _, _ in
+                // The two volume wheels pass through values nobody meant (1 l → "0 l" →
+                // 500 ml). Balancing the ledger at every stop read that as pouring the
+                // bath out and refilling it fresh, so it waits for the sheet to close.
+                guard !isVolumePickerOpen else { return }
+                registerSelectedVolumes()
             }
             .onChange(of: overrideIdentity) { old, new in
+                let applied = appliedOverrideIdentity
+                appliedOverrideIdentity = nil
+
+                // A preset arrives as a whole, manual times included. Only a change
+                // the user makes by hand afterwards makes those times stale.
+                guard new != applied else { return }
                 applyStaleOverrideCleanup(from: old, to: new)
             }
     }
@@ -472,6 +482,22 @@ struct SetupView: View {
             chemical: chemical,
             dilution: dilution
         )
+    }
+
+    private var isVolumePickerOpen: Bool {
+        switch activePicker {
+        case .developerVolume, .stopBathVolume, .fixerVolume, .tonerVolume:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func registerSelectedVolumes() {
+        registerVolume(developerVolumeMilliliters, chemical: selectedDeveloper, dilution: selectedDeveloperDilution)
+        registerVolume(stopBathVolumeMilliliters, chemical: selectedStopBath, dilution: selectedStopBathDilution)
+        registerVolume(fixerVolumeMilliliters, chemical: selectedFixer, dilution: selectedFixerDilution)
+        registerVolume(tonerVolumeMilliliters, chemical: selectedToner, dilution: selectedTonerDilution)
     }
 
     private func registerCurrentVolumes() {
@@ -2225,6 +2251,7 @@ struct SetupView: View {
         tonerVolumeMilliliters = session.toningVolumeMilliliters
         toningSeconds = Int(session.toningDuration.rounded())
         phaseDurationOverrides = session.phaseDurationOverrides.mapValues { Int($0.rounded()) }
+        appliedOverrideIdentity = overrideIdentity
     }
 
     private func baseProcessDurationSeconds(for phase: ProcessPhase) -> Int {

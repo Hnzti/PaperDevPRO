@@ -4,7 +4,7 @@ Copy into App Store Connect → App Review Information → Notes
 ---
 
 VERSION
-2.0 (build 4)
+2.0 (build 15)
 
 WHAT THE APP DOES
 PaperDev is an offline darkroom timer for black-and-white photographic paper processing. Users select paper, chemistry, dilutions, temperatures and run timed develop / stop / fix / wash (optional toning) cycles. Multiple paper runs and test strips can run in parallel.
@@ -15,8 +15,9 @@ There is no sign-in, no user account, and no cloud sync. All settings, presets a
 SAFELIGHT / RED UI
 The UI is intentionally red-on-black to reduce white light in a darkroom. This is a visual aid only. The app does NOT claim to be a certified photographic safelight and does not guarantee that the phone screen is safe for undeveloped paper. A clear in-app warning under the PaperDev title states this on the empty timer screen.
 
-LANGUAGE: RUSSIAN TEMPORARILY UNAVAILABLE
-Russian appears in the language list. Selecting it shows an untranslated notice and does not switch the UI to Russian. Other languages work normally. This is intentional product policy required by applicable sanctions; it is not a crash or a missing localization.
+LANGUAGE: RUSSIAN
+Russian is a regular, fully translated language and can be selected like any other. From most languages (including English) it switches immediately.
+Only when the app is currently set to Czech or Ukrainian, selecting Russian first shows one extra dialog with a single line in Russian – the well-known 2022 Snake Island radio reply, which contains a profanity – and a confirm button. After confirming, the app switches to Russian and works normally. The line is intentionally shown untranslated; this is deliberate, not a crash or a missing localization.
 
 HOW TO TEST
 1. Open the app → Setup (gear) → choose paper/chemistry or load a preset.

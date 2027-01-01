@@ -248,4 +248,240 @@ final class TimerViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.currentPhase?.phase, .transferToWashAfterToning)
         XCTAssertEqual(viewModel.state, .running)
     }
+
+    // MARK: - Setup belongs to the sheet
+
+    func testSelectingASheetShowsTheSetupItWasMadeWith() throws {
+        let first = DarkroomCatalog.defaultSession
+        var second = first
+        second.developerVolumeMilliliters = 2_500
+
+        let viewModel = TimerViewModel(session: first)
+        viewModel.addPaperRun()
+        viewModel.addPaperRun()
+        viewModel.configureSelectedRun(session: second)
+        let sheets = viewModel.runs
+
+        XCTAssertEqual(viewModel.session, second)
+        XCTAssertEqual(sheets[0].setupSession, first)
+        XCTAssertEqual(sheets[1].setupSession, second)
+
+        viewModel.selectRun(id: sheets[0].id)
+        XCTAssertEqual(viewModel.session, first)
+
+        // + continues with what Setup shows for the selected sheet.
+        viewModel.addPaperRun()
+        XCTAssertEqual(viewModel.runs.last?.setupSession, first)
+
+        viewModel.selectRun(id: sheets[1].id)
+        XCTAssertEqual(viewModel.session, second)
+
+        viewModel.deleteRun(id: sheets[1].id)
+        XCTAssertEqual(viewModel.session, viewModel.selectedRun?.setupSession)
+    }
+
+    func testSelectingATestStripShowsTheFullSetupNotTheStripVariant() throws {
+        var session = DarkroomCatalog.defaultSession
+        session.testStripPaperSize = PaperSize(widthCentimeters: 2.5, heightCentimeters: 10)
+        var other = session
+        other.fixerVolumeMilliliters = 750
+
+        let viewModel = TimerViewModel(session: session)
+        viewModel.addTestStripRun()
+        viewModel.addPaperRun()
+        viewModel.configureSelectedRun(session: other)
+
+        let strip = try XCTUnwrap(viewModel.runs.first)
+        viewModel.selectRun(id: strip.id)
+
+        XCTAssertEqual(viewModel.session, session)
+        XCTAssertEqual(viewModel.session.paperSize.id, session.paperSize.id)
+        XCTAssertEqual(strip.session.paperSize.widthCentimeters, 2.5)
+    }
+
+    /// An older finished sheet used to be rewritten with the latest setup, which moved
+    /// its usage to a developer it never went through.
+    func testEditingAnOlderFinishedSheetKeepsItsOwnChemistry() throws {
+        let store = ChemicalUsageStore.shared
+        var original = DarkroomCatalog.defaultSession
+        let smallSize = try XCTUnwrap(original.paper.availableSizes.first)
+        let largeSize = try XCTUnwrap(original.paper.availableSizes.last)
+        original.paperSize = smallSize
+
+        let otherDeveloper = try XCTUnwrap(
+            DarkroomCatalog.developers.first { $0.id != original.developer.id }
+        )
+        var later = original
+        later.developer = otherDeveloper
+        later.developerDilution = otherDeveloper.preferredDilution(for: original.paper)
+
+        func resetBoth() {
+            store.reset(chemical: original.developer, dilution: original.developerDilution)
+            store.reset(chemical: later.developer, dilution: later.developerDilution)
+        }
+        resetBoth()
+        defer { resetBoth() }
+
+        let viewModel = TimerViewModel(session: original)
+        viewModel.addPaperRun()
+        let finishedID = try XCTUnwrap(viewModel.selectedRunID)
+        let start = Date()
+        viewModel.startOrPause()
+        viewModel.catchUp(to: start.addingTimeInterval(viewModel.phases.reduce(0) { $0 + $1.duration } + 60))
+        XCTAssertEqual(viewModel.state, .finished)
+
+        viewModel.addPaperRun()
+        viewModel.configureSelectedRun(session: later)
+
+        viewModel.selectRun(id: finishedID)
+        var corrected = viewModel.session
+        XCTAssertEqual(corrected.developer.id, original.developer.id)
+        corrected.paperSize = largeSize
+        viewModel.configureSelectedRun(session: corrected)
+
+        let originalUsage = store.entries(for: original.developer, dilution: original.developerDilution)
+        XCTAssertEqual(originalUsage.count, 1)
+        XCTAssertEqual(originalUsage.first?.areaSquareMeters, largeSize.areaSquareMeters)
+        XCTAssertEqual(store.count(for: later.developer, dilution: later.developerDilution), 0)
+    }
+
+    // MARK: - Surviving a relaunch
+
+    private func withIsolatedDefaults(_ body: (UserDefaults) throws -> Void) throws {
+        let name = "TimerViewModelTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        try body(defaults)
+    }
+
+    /// iOS may end a suspended app; a running sheet has to come back where the wall
+    /// clock says it is, not where it was when the app left the screen.
+    func testRunningSheetIsRestoredAndCaughtUpAfterRelaunch() throws {
+        try withIsolatedDefaults { defaults in
+            let first = TimerViewModel(persistence: defaults)
+            first.addPaperRun()
+            let firstPhase = try XCTUnwrap(first.phases.first)
+            let secondPhase = first.phases[1]
+            let start = Date()
+            first.startOrPause()
+            first.applicationDidEnterBackground()
+
+            let relaunched = TimerViewModel(
+                persistence: defaults,
+                now: start.addingTimeInterval(firstPhase.duration + 2)
+            )
+
+            XCTAssertEqual(relaunched.runs.map(\.id), first.runs.map(\.id))
+            XCTAssertEqual(relaunched.selectedRunID, first.selectedRunID)
+            XCTAssertEqual(relaunched.currentPhaseIndex, 1)
+            XCTAssertEqual(relaunched.remainingTime, secondPhase.duration - 2, accuracy: 0.5)
+            XCTAssertEqual(relaunched.state, .running)
+        }
+    }
+
+    func testPausedSheetSetupAndNumberingSurviveRelaunch() throws {
+        try withIsolatedDefaults { defaults in
+            let first = TimerViewModel(persistence: defaults)
+            var session = first.session
+            session.developerVolumeMilliliters = 2_500
+            first.configureSelectedRun(session: session)
+
+            first.addPaperRun()
+            first.addTestStripRun()
+            first.selectRun(id: first.runs[0].id)
+            first.startOrPause()
+            first.pause()
+            let remaining = first.remainingTime
+
+            let relaunched = TimerViewModel(
+                persistence: defaults,
+                now: Date().addingTimeInterval(60 * 60)
+            )
+
+            XCTAssertEqual(relaunched.session, session)
+            XCTAssertEqual(relaunched.runs.map(\.id), first.runs.map(\.id))
+            XCTAssertEqual(relaunched.runs.map(\.isTestStrip), [false, true])
+            XCTAssertEqual(relaunched.selectedRunID, first.runs[0].id)
+            XCTAssertEqual(relaunched.state, .paused)
+            XCTAssertEqual(relaunched.remainingTime, remaining, accuracy: 0.001)
+
+            relaunched.addPaperRun()
+            XCTAssertEqual(relaunched.runs.last?.number, 2)
+        }
+    }
+
+    func testSheetFinishedWhileTheAppWasGoneIsCountedExactlyOnce() throws {
+        try withIsolatedDefaults { defaults in
+            let store = ChemicalUsageStore.shared
+            let first = TimerViewModel(persistence: defaults)
+            let session = first.session
+            store.reset(chemical: session.developer, dilution: session.developerDilution)
+            defer { store.reset(chemical: session.developer, dilution: session.developerDilution) }
+
+            first.addPaperRun()
+            let total = first.phases.reduce(0) { $0 + $1.duration }
+            let start = Date()
+            first.startOrPause()
+            first.applicationDidEnterBackground()
+
+            let relaunched = TimerViewModel(
+                persistence: defaults,
+                now: start.addingTimeInterval(total + 60)
+            )
+            XCTAssertEqual(relaunched.state, .finished)
+            XCTAssertTrue(relaunched.isStartPauseDisabled)
+            XCTAssertEqual(store.count(for: session.developer, dilution: session.developerDilution), 1)
+
+            let relaunchedAgain = TimerViewModel(
+                persistence: defaults,
+                now: start.addingTimeInterval(total + 120)
+            )
+            XCTAssertEqual(relaunchedAgain.state, .finished)
+            XCTAssertEqual(store.count(for: session.developer, dilution: session.developerDilution), 1)
+        }
+    }
+
+    func testSheetsFromAnEarlierSessionAreDroppedButTheSetupIsKept() throws {
+        try withIsolatedDefaults { defaults in
+            let first = TimerViewModel(persistence: defaults)
+            var session = first.session
+            session.fixerVolumeMilliliters = 750
+            first.configureSelectedRun(session: session)
+            first.addPaperRun()
+            first.startOrPause()
+            first.applicationDidEnterBackground()
+
+            let nextDay = TimerViewModel(
+                persistence: defaults,
+                now: Date().addingTimeInterval(13 * 60 * 60)
+            )
+
+            XCTAssertFalse(nextDay.hasRuns)
+            XCTAssertNil(nextDay.selectedRunID)
+            XCTAssertEqual(nextDay.session, session)
+
+            nextDay.addPaperRun()
+            XCTAssertEqual(nextDay.runs.last?.number, 1)
+        }
+    }
+
+    func testExplicitSessionAndMissingPersistenceStartClean() throws {
+        try withIsolatedDefaults { defaults in
+            let first = TimerViewModel(persistence: defaults)
+            first.addPaperRun()
+
+            XCTAssertFalse(TimerViewModel(session: DarkroomCatalog.defaultSession, persistence: defaults).hasRuns)
+            XCTAssertFalse(TimerViewModel().hasRuns)
+        }
+    }
+
+    func testResetProjectClearsTheStoredSheets() throws {
+        try withIsolatedDefaults { defaults in
+            let first = TimerViewModel(persistence: defaults)
+            first.addPaperRun()
+            first.resetProject()
+
+            XCTAssertFalse(TimerViewModel(persistence: defaults).hasRuns)
+        }
+    }
 }

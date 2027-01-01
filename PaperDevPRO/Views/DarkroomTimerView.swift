@@ -117,8 +117,7 @@ public struct DarkroomTimerView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     public init(session: DevelopmentSession? = nil) {
-        let resolvedSession = session ?? DarkroomCatalog.configuredDefaultSession
-        _viewModel = StateObject(wrappedValue: TimerViewModel(session: resolvedSession))
+        _viewModel = StateObject(wrappedValue: TimerViewModel(session: session, persistence: .standard))
     }
 
     private var copy: AppCopy { settingsStore.copy }
