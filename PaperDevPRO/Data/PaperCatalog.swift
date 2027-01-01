@@ -81,6 +81,25 @@ enum PaperCatalog {
                 WashRule(minimumTemperatureCelsius: 12, duration: 2 * 60)
             ]
         ),
+        // Fomaspeed PAN datasheet (FOMA 10/26): panchromatic RC paper, surface 312,
+        // grade N. Sizes as printed there (it is also sold in 39.5 mm rolls). It has
+        // no safelight – infrared or complete darkness only.
+        Paper(
+            id: "foma-fomaspeed-pan",
+            manufacturer: "Foma",
+            name: "Fomaspeed PAN",
+            type: .resinCoated,
+            availableSizes: [
+                PaperSize(widthCentimeters: 9.96, heightCentimeters: 12.5),
+                PaperSize(widthCentimeters: 12.7, heightCentimeters: 17.8),
+                PaperSize(widthCentimeters: 20.3, heightCentimeters: 25.4),
+                PaperSize(widthCentimeters: 30.5, heightCentimeters: 40.6)
+            ],
+            washRules: [
+                WashRule(maximumTemperatureCelsius: 12, duration: 4 * 60),
+                WashRule(minimumTemperatureCelsius: 12, duration: 2 * 60)
+            ]
+        ),
         Paper(
             id: "foma-fomabrom",
             manufacturer: "Foma",

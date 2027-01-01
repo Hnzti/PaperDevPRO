@@ -89,10 +89,20 @@ final class ChemicalUsageStore: ObservableObject {
             (session.fixer, session.fixerDilution)
         ]
 
+        if let washAid = session.activeWashAid {
+            baths.append((washAid.chemical, washAid.dilution))
+        }
+
         if session.isToningEnabled,
            let toner = session.toner,
            let tonerDilution = session.tonerDilution {
             baths.append((toner, tonerDilution))
+        }
+
+        if session.isStabilizingEnabled,
+           let stabilizer = session.stabilizer,
+           let stabilizerDilution = session.stabilizerDilution {
+            baths.append((stabilizer, stabilizerDilution))
         }
 
         return baths

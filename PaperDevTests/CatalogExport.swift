@@ -10,7 +10,7 @@ final class CatalogExport: XCTestCase {
     func testBundledCatalogMatchesSwiftAuthoringSource() throws {
         let authored = DarkroomCatalogFile(
             schemaVersion: DarkroomCatalogFile.supportedSchemaVersion,
-            revision: "2026-08-19",
+            revision: "2027-01-01",
             papers: PaperCatalog.all,
             chemicals: ChemicalCatalog.all
         )

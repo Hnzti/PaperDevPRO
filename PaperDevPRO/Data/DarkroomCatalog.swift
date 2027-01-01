@@ -38,6 +38,14 @@ public enum DarkroomCatalog {
         chemicals.filter { $0.role == .toner }
     }
 
+    public static var stabilizers: [Chemical] {
+        chemicals.filter { $0.role == .stabilizer }
+    }
+
+    public static var washAids: [Chemical] {
+        chemicals.filter { $0.role == .washAid }
+    }
+
     public static func paper(id: String) -> Paper? {
         papers.first { $0.id == id }
     }
@@ -109,6 +117,18 @@ public enum DarkroomCatalog {
             let toner = resolve(storedToner, dilution: session.tonerDilution)
             refreshed.toner = toner.chemical
             refreshed.tonerDilution = toner.dilution
+        }
+
+        if let storedStabilizer = session.stabilizer {
+            let stabilizer = resolve(storedStabilizer, dilution: session.stabilizerDilution)
+            refreshed.stabilizer = stabilizer.chemical
+            refreshed.stabilizerDilution = stabilizer.dilution
+        }
+
+        if let storedWashAid = session.washAid {
+            let washAid = resolve(storedWashAid, dilution: session.washAidDilution)
+            refreshed.washAid = washAid.chemical
+            refreshed.washAidDilution = washAid.dilution
         }
 
         return refreshed

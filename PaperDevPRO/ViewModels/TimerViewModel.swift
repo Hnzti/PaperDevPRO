@@ -3,17 +3,21 @@ import Foundation
 
 @MainActor
 public final class TimerViewModel: ObservableObject {
-    public enum TimerState: Equatable {
+    public enum TimerState: String, Codable, Equatable {
         case idle
         case running
         case paused
         case finished
     }
 
-    public struct PaperRun: Identifiable, Equatable {
+    public struct PaperRun: Identifiable, Equatable, Codable {
         public let id: UUID
         public let number: Int
         public var isTestStrip: Bool
+        /// The setup this sheet was made with, exactly as the Setup screen shows it.
+        public var setupSession: DevelopmentSession
+        /// What the timer and the usage ledger work with: `setupSession`, or its
+        /// test-strip variant (strip paper and size) for a test strip.
         public var session: DevelopmentSession
         public var phases: [TimedProcessPhase]
         public var currentPhaseIndex: Int
@@ -28,11 +32,14 @@ public final class TimerViewModel: ObservableObject {
         }
     }
 
+    /// The setup on screen: the selected sheet's own setup, and the template for the
+    /// next sheet added with +. Without sheets it is the project's setup.
     @Published public private(set) var session: DevelopmentSession
     @Published public private(set) var runs: [PaperRun]
     @Published public private(set) var selectedRunID: UUID?
 
     private var timerTask: Task<Void, Never>?
+    private let persistence: UserDefaults?
     private var nextPaperNumber = 1
     private var nextTestStripNumber = 1
 
@@ -90,13 +97,27 @@ public final class TimerViewModel: ObservableObject {
         !hasRuns || state == .finished
     }
 
-    public init(session: DevelopmentSession? = nil) {
-        let resolvedSession = session ?? DarkroomCatalog.configuredDefaultSession
-        self.session = resolvedSession
+    /// With `persistence` the setup and the sheets survive iOS ending the app: they are
+    /// read back here and running timers are caught up to `now`. An explicitly supplied
+    /// session (previews, tests) always starts clean.
+    public init(
+        session: DevelopmentSession? = nil,
+        persistence: UserDefaults? = nil,
+        now: Date = Date()
+    ) {
+        self.persistence = persistence
+
+        let snapshot = session == nil ? persistence.flatMap(Self.loadSnapshot(from:)) : nil
+
+        self.session = session
+            ?? snapshot.map { DarkroomCatalog.refreshed($0.session) }
+            ?? DarkroomCatalog.configuredDefaultSession
         self.runs = []
         self.selectedRunID = nil
-        self.nextPaperNumber = 1
-        self.nextTestStripNumber = 1
+
+        if let snapshot, now.timeIntervalSince(snapshot.savedAt) < Self.restorableRunAge {
+            restoreRuns(from: snapshot, now: now)
+        }
     }
 
     deinit {
@@ -111,8 +132,10 @@ public final class TimerViewModel: ObservableObject {
         self.nextPaperNumber = 1
         self.nextTestStripNumber = 1
         applyKeepScreenOn()
+        persist()
     }
 
+    /// Applies an edited setup to the selected sheet only; other sheets keep theirs.
     public func configureSelectedRun(session: DevelopmentSession) {
         guard session != self.session else { return }
 
@@ -128,6 +151,7 @@ public final class TimerViewModel: ObservableObject {
             let previousSession = run.session
             let wasFinished = run.state == .finished
 
+            run.setupSession = session
             run.session = runSession
             run.phases = runSession.resolvedPhases(forTestStrip: run.isTestStrip)
             run.lastTickDate = nil
@@ -166,17 +190,15 @@ public final class TimerViewModel: ObservableObject {
         nextPaperNumber += 1
         runs.append(run)
         selectedRunID = run.id
+        persist()
     }
 
     public func addTestStripRun() {
-        let run = Self.makeRun(
-            number: nextTestStripNumber,
-            session: session.testStripRunSession(),
-            isTestStrip: true
-        )
+        let run = Self.makeRun(number: nextTestStripNumber, session: session, isTestStrip: true)
         nextTestStripNumber += 1
         runs.append(run)
         selectedRunID = run.id
+        persist()
     }
 
     public func deleteRun(id: UUID) {
@@ -191,6 +213,7 @@ public final class TimerViewModel: ObservableObject {
 
         if wasSelected {
             selectedRunID = runs.last?.id
+            adoptSetupOfSelectedRun()
         }
 
         refreshTimerLoop()
@@ -199,12 +222,20 @@ public final class TimerViewModel: ObservableObject {
     public func selectRun(id: UUID) {
         guard runs.contains(where: { $0.id == id }) else { return }
         selectedRunID = id
+        adoptSetupOfSelectedRun()
+        persist()
+    }
+
+    /// Setup always shows how the selected sheet was made. Showing the latest setup
+    /// instead let an edit of an older sheet move its usage to chemistry it never saw.
+    private func adoptSetupOfSelectedRun() {
+        guard let selectedRun else { return }
+        session = selectedRun.setupSession
     }
 
     public func startOrPause() {
         guard hasRuns, state != .finished else { return }
 
-        RunCompletionNotifier.shared.prepareAuthorization()
         DarkroomFeedback.shared.prepare()
 
         if state == .paused, selectedRun?.currentPhase.requiresManualContinue == true {
@@ -259,49 +290,71 @@ public final class TimerViewModel: ObservableObject {
         refreshTimerLoop()
     }
 
-    /// Going to the background: the process keeps running against the wall clock, so
-    /// hand the finish time over to a local notification. Nothing else makes noise.
+    /// Leaving the foreground: store the state, because iOS may end a suspended app at
+    /// any time. No notification is scheduled – a banner would light the screen up.
     public func applicationDidEnterBackground() {
-        let now = Date()
-        let completions = runs.compactMap { run -> RunCompletionNotifier.PendingCompletion? in
-            guard let date = expectedCompletionDate(for: run, from: now) else { return nil }
-            return RunCompletionNotifier.PendingCompletion(
-                id: run.id,
-                title: runTitle(for: run),
-                date: date
-            )
-        }
-
-        let settings = DarkroomSettingsStore.shared
-        RunCompletionNotifier.shared.schedule(
-            completions,
-            body: settings.copy.notificationRunCompleteBody,
-            playSound: settings.isSoundEnabled
-        )
+        persist()
     }
 
-    /// Back in front: drop the pending notifications and catch the timers up to now.
+    /// Back in front: the timers kept counting against the wall clock, catch them up.
     public func applicationDidBecomeActive() {
-        RunCompletionNotifier.shared.cancelAll()
         tick()
     }
 
-    private func expectedCompletionDate(for run: PaperRun, from now: Date) -> Date? {
-        guard run.state == .running else { return nil }
-        guard !run.phases[run.currentPhaseIndex...].contains(where: \.requiresManualContinue) else {
-            return nil
-        }
+    // MARK: - Persistence
 
-        let laterPhases = run.phases
-            .dropFirst(run.currentPhaseIndex + 1)
-            .reduce(0) { $0 + $1.duration }
-
-        return now.addingTimeInterval(run.remainingTime + laterPhases)
+    /// Everything needed to put the timer screen back after the app was ended.
+    private struct Snapshot: Codable {
+        var savedAt: Date
+        var session: DevelopmentSession
+        var runs: [PaperRun]
+        var selectedRunID: UUID?
+        var nextPaperNumber: Int
+        var nextTestStripNumber: Int
     }
 
-    private func runTitle(for run: PaperRun) -> String {
-        let copy = DarkroomSettingsStore.shared.copy
-        return "\(run.isTestStrip ? copy.testStrip : copy.paper) \(run.number)"
+    private static let snapshotKey = "timer.snapshot"
+
+    /// Sheets from an earlier darkroom session are not brought back; the setup still is.
+    private static let restorableRunAge: TimeInterval = 12 * 60 * 60
+
+    private static func loadSnapshot(from defaults: UserDefaults) -> Snapshot? {
+        guard let data = defaults.data(forKey: snapshotKey) else { return nil }
+        return try? JSONDecoder().decode(Snapshot.self, from: data)
+    }
+
+    /// Called on every structural change (not on ticks): a running sheet is stored with
+    /// its last tick time, which is all the catch-up needs to find where it is now.
+    private func persist() {
+        guard let persistence else { return }
+
+        let snapshot = Snapshot(
+            savedAt: Date(),
+            session: session,
+            runs: runs,
+            selectedRunID: selectedRunID,
+            nextPaperNumber: nextPaperNumber,
+            nextTestStripNumber: nextTestStripNumber
+        )
+
+        guard let data = try? JSONEncoder().encode(snapshot) else { return }
+        persistence.set(data, forKey: Self.snapshotKey)
+    }
+
+    private func restoreRuns(from snapshot: Snapshot, now: Date) {
+        runs = snapshot.runs.filter { $0.phases.indices.contains($0.currentPhaseIndex) }
+        selectedRunID = runs.contains { $0.id == snapshot.selectedRunID }
+            ? snapshot.selectedRunID
+            : runs.last?.id
+        nextPaperNumber = max(1, snapshot.nextPaperNumber)
+        nextTestStripNumber = max(1, snapshot.nextTestStripNumber)
+        adoptSetupOfSelectedRun()
+
+        for index in runs.indices where runs[index].state == .running {
+            advance(runIndex: index, to: now)
+        }
+
+        refreshTimerLoop()
     }
 
     private static func makeRun(
@@ -310,13 +363,15 @@ public final class TimerViewModel: ObservableObject {
         isTestStrip: Bool = false,
         state: TimerState = .idle
     ) -> PaperRun {
-        let phases = session.resolvedPhases(forTestStrip: isTestStrip)
+        let runSession = isTestStrip ? session.testStripRunSession() : session
+        let phases = runSession.resolvedPhases(forTestStrip: isTestStrip)
 
         return PaperRun(
             id: UUID(),
             number: number,
             isTestStrip: isTestStrip,
-            session: session,
+            setupSession: session,
+            session: runSession,
             phases: phases,
             currentPhaseIndex: 0,
             remainingTime: phases[0].duration,
@@ -370,6 +425,8 @@ public final class TimerViewModel: ObservableObject {
             stopTimerLoop()
             applyKeepScreenOn()
         }
+
+        persist()
     }
 
     private func tick() {
@@ -420,6 +477,10 @@ public final class TimerViewModel: ObservableObject {
                 advanceToNextPhase(for: index, at: now, shouldNotify: false)
                 didCrossPhase = true
             }
+        }
+
+        if didCrossPhase {
+            persist()
         }
 
         guard isSelectedRun(at: index) else { return }

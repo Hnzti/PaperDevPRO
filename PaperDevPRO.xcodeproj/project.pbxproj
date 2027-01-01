@@ -13,7 +13,6 @@
 		AA0000000000000000000004 /* PaperCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000014 /* PaperCatalog.swift */; };
 		AA000000000000000000000F /* ChemicalCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001F /* ChemicalCatalog.swift */; };
 		AA0000000000000000000100 /* DarkroomCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000110 /* DarkroomCatalog.swift */; };
-		AA0000000000000000000101 /* RunCompletionNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000111 /* RunCompletionNotifier.swift */; };
 		AA000000000000000000010A /* DarkroomFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000011B /* DarkroomFeedback.swift */; };
 		AA0000000000000000000005 /* TimerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* TimerViewModel.swift */; };
 		AA0000000000000000000006 /* DarkroomTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* DarkroomTimerView.swift */; };
@@ -45,7 +44,6 @@
 		AA0000000000000000000014 /* PaperCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperCatalog.swift; sourceTree = "<group>"; };
 		AA000000000000000000001F /* ChemicalCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChemicalCatalog.swift; sourceTree = "<group>"; };
 		AA0000000000000000000110 /* DarkroomCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalog.swift; sourceTree = "<group>"; };
-		AA0000000000000000000111 /* RunCompletionNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunCompletionNotifier.swift; sourceTree = "<group>"; };
 		AA000000000000000000011B /* DarkroomFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomFeedback.swift; sourceTree = "<group>"; };
 		AA0000000000000000000112 /* DarkroomCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalogTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000117 /* CatalogExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogExport.swift; sourceTree = "<group>"; };
@@ -120,7 +118,6 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000013 /* DarkroomModels.swift */,
-				AA0000000000000000000111 /* RunCompletionNotifier.swift */,
 				AA000000000000000000011B /* DarkroomFeedback.swift */,
 				AA0000000000000000000018 /* ChemicalUsageStore.swift */,
 				AA0000000000000000000019 /* PresetStore.swift */,
@@ -298,7 +295,6 @@
 				AA000000000000000000000F /* ChemicalCatalog.swift in Sources */,
 				AA0000000000000000000100 /* DarkroomCatalog.swift in Sources */,
 				AA0000000000000000000107 /* DarkroomCatalogFile.swift in Sources */,
-				AA0000000000000000000101 /* RunCompletionNotifier.swift in Sources */,
 				AA000000000000000000010A /* DarkroomFeedback.swift in Sources */,
 				AA0000000000000000000005 /* TimerViewModel.swift in Sources */,
 				AA0000000000000000000006 /* DarkroomTimerView.swift in Sources */,
@@ -447,7 +443,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				ENABLE_PREVIEWS = YES;
@@ -481,7 +477,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				ENABLE_PREVIEWS = YES;
@@ -513,7 +509,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -533,7 +529,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

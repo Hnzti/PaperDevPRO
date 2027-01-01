@@ -5,7 +5,8 @@ import Foundation
 /// is flagged with `isEstimated: true` so the UI shows "interpolated" instead of
 /// the datasheet seal.
 enum ChemicalCatalog {
-    static let all: [Chemical] = foma + ilford + kentmere
+    static let all: [Chemical] = foma + ilford + kentmere + kodak + adox
+        + rollei + compard + amaloco + moersch + washAids
 
     /// HARMAN Selenium TDS: after the desired tone, RC 2 min / FB ≥ 30 min
     /// in fresh running water above 5 °C.
@@ -67,6 +68,12 @@ enum ChemicalCatalog {
                         ),
                         ProcessingTimeRule(
                             paperID: "foma-fomaspeed",
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 90)
+                        ),
+                        // Fomaspeed PAN datasheet (FOMA 10/26): Fomatol LQN 1+7, 60–90 s at 20 °C.
+                        ProcessingTimeRule(
+                            paperID: "foma-fomaspeed-pan",
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 60, maximum: 90)
                         ),
@@ -429,31 +436,9 @@ enum ChemicalCatalog {
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0),
                         ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4.0)
                     ]
-                ),
-                // Strojní zpracování 1+4. Datasheet neuvádí zvlášť časy pro strojní
-                // proces – přebíráme ruční doby (bezpečně na straně delšího ustálení),
-                // proto jsou označené jako odhad.
-                ChemicalDilution(
-                    ratio: "1+4",
-                    timeRules: [
-                        ProcessingTimeRule(
-                            paperType: .fiberBased,
-                            temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 180),
-                            isEstimated: true
-                        ),
-                        ProcessingTimeRule(
-                            paperType: .resinCoated,
-                            temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 90),
-                            isEstimated: true
-                        )
-                    ],
-                    capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0),
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4.0)
-                    ]
                 )
+                // Strojní ředění 1+4 z datasheetu v katalogu není: aplikace je jen pro ruční
+                // zpracování v miskách.
             ]
         ),
         Chemical(
@@ -1026,6 +1011,1208 @@ enum ChemicalCatalog {
                     capacityRules: [
                         ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4.5),
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.1)
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - Kodak (tray)
+    /// KODAK Publication E103CP, "Chemicals for Black-and-White Papers" (rev. 09/18).
+    static let kodak: [Chemical] = [
+        Chemical(
+            id: "kodak-indicator-stop-bath",
+            manufacturer: "Kodak",
+            name: "Indicator Stop Bath",
+            role: .stopBath,
+            dilutions: [
+                // 1 part concentrate + 63 parts water, 10 s for RC and 15 s for
+                // fiber-base papers anywhere in 18–24 °C (listed here at 20 °C).
+                // The sheet prints no capacity: the bath is discarded when its
+                // indicator turns purplish blue, so there is no capacity rule.
+                ChemicalDilution(
+                    ratio: "1+63",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 10, maximum: 10)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 15, maximum: 15)
+                        )
+                    ]
+                )
+            ]
+        ),
+        // DEKTOL Developer (powder, mixed to a stock solution) – tray developer.
+        Chemical(
+            id: "kodak-dektol",
+            manufacturer: "Kodak",
+            name: "Dektol",
+            role: .developer,
+            dilutions: [
+                // Stock solution 1:2 at 20 °C: 3/4 to 3 min for RC, 3/4 to 4 min for fiber-base
+                // papers. 32 sheets 8x10 in per litre = 1.6 m².
+                ChemicalDilution(
+                    ratio: "1+2",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 45, maximum: 180)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 45, maximum: 240)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.6),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.6)
+                    ]
+                )
+            ]
+        ),
+        // Rapid Fixer (liquid, with hardener) – for machine or tray; tray data only.
+        Chemical(
+            id: "kodak-rapid-fixer",
+            manufacturer: "Kodak",
+            name: "Rapid Fixer",
+            role: .fixer,
+            dilutions: [
+                // Tray strength 1:7, 18–24 °C (listed at 20 °C): 2 min for RC, 5–10 min for
+                // fiber-base papers in a single bath. 26 sheets 8x10 in per litre = 1.3 m².
+                // The machine use at film strength is not in the catalog.
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 300, maximum: 600)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.3),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.3)
+                    ]
+                )
+            ]
+        ),
+        // KODAK Fixer (powder, hardening) – tray.
+        Chemical(
+            id: "kodak-fixer",
+            manufacturer: "Kodak",
+            name: "Fixer",
+            role: .fixer,
+            dilutions: [
+                // Powder mixed to working strength; same times and capacity as Rapid Fixer.
+                ChemicalDilution(
+                    ratio: "working solution",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 300, maximum: 600)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.3),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.3)
+                    ]
+                )
+            ]
+        ),
+        // KODAFIX Solution (liquid, hardening) – tray.
+        Chemical(
+            id: "kodak-kodafix",
+            manufacturer: "Kodak",
+            name: "Kodafix",
+            role: .fixer,
+            dilutions: [
+                // 1:7 is the paper strength (1:3 is for film); same times and capacity.
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 300, maximum: 600)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.3),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.3)
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - ADOX (tray, 20 °C)
+    /// ADOX makes no paper in this catalog, so its developers are offered for every
+    /// paper with their general RC / fiber-base times, without the datasheet seal.
+    static let adox: [Chemical] = [
+        // ADOX "Neutol Eco Paper Developer" technical description (17 June 2015):
+        // times are ±10 s, capacity ca. 5 m²/L at 1+4 and ca. 4 m²/L at 1+9.
+        Chemical(
+            id: "adox-neutol-eco",
+            manufacturer: "ADOX",
+            name: "Neutol Eco",
+            role: .developer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 40, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 20, maximum: 40)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 60, maximum: 80)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5)
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 80)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 40, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 90, maximum: 110)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 70, maximum: 90)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 4)
+                    ]
+                )
+            ]
+        ),
+        // ADOX Neutol Liquid NE (formerly Adotol Liquid NE), times and capacity as ADOX
+        // states them for the current product (adox.de / fotoimpex.com product text).
+        // The older ADOX sheet (12 Sep 2013) and the Agfa handbook it links name the
+        // economy dilution 1+11 instead of 1+15, with the same times.
+        Chemical(
+            id: "adox-neutol-ne",
+            manufacturer: "ADOX",
+            name: "Neutol NE",
+            role: .developer,
+            dilutions: [
+                // 120 sheets 18x24 cm per litre = 5.2 m². Fiber papers with a high silver
+                // content need 120–180 s at 20 °C; the sheet does not say which papers.
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 45, maximum: 45)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.2),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5.2)
+                    ]
+                ),
+                // 90 sheets 18x24 cm per litre = 3.9 m².
+                ChemicalDilution(
+                    ratio: "1+15",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.9),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 3.9)
+                    ]
+                )
+            ]
+        ),
+        // ADOX Neutol Liquid WA (formerly Adotol Liquid WA), warm-tone; times as ADOX
+        // states them for the current product (fotoimpex.com product text).
+        Chemical(
+            id: "adox-neutol-wa",
+            manufacturer: "ADOX",
+            name: "Neutol WA",
+            role: .developer,
+            dilutions: [
+                // 120 sheets 18x24 cm per litre = 5.2 m². Fiber papers with a high silver
+                // content need 120–180 s at 20 °C; the sheet does not say which papers.
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 45, maximum: 45)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.2),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5.2)
+                    ]
+                ),
+                // No capacity is stated for this dilution.
+                ChemicalDilution(
+                    ratio: "1+15",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                        )
+                    ]
+                )
+            ]
+        ),
+        // ADOX "MCC Developer" technical description (13 March 2015): times are ±10 s,
+        // capacity ca. 8.5 m²/L at 1+4 and ca. 6.5 m²/L at 1+6.
+        Chemical(
+            id: "adox-mcc-developer",
+            manufacturer: "ADOX",
+            name: "MCC Developer",
+            role: .developer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 40, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 20, maximum: 40)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 60, maximum: 80)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 8.5),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 8.5)
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+6",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 65, maximum: 85)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 40, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 100, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 25,
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 6.5),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 6.5)
+                    ]
+                )
+            ]
+        ),
+        // ADOX Adotol Konstant (powder, not diluted further), adox.de product page:
+        // develop photo paper for about 2–4 minutes at 20 °C, up to 4 m² per litre.
+        // The page gives one time for all papers, so RC and FB share it.
+        Chemical(
+            id: "adox-adotol-konstant",
+            manufacturer: "ADOX",
+            name: "Adotol Konstant",
+            role: .developer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "working solution",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 240)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 240)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 4)
+                    ]
+                )
+            ]
+        ),
+        // ADOX Adofix Plus, adox.de product page: dilution 1+4 to 1+9, "fixing time for
+        // papers: 1 minute", 1.4–2 m² of paper per litre of working solution at 1+9.
+        // The minute is printed without a dilution, so it is taken as documented only
+        // for the strongest one (1+4), where no capacity is stated.
+        Chemical(
+            id: "adox-adofix-plus",
+            manufacturer: "ADOX",
+            name: "Adofix Plus",
+            role: .fixer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        )
+                    ]
+                ),
+                // Estimated: the 1 minute is not tied to a dilution. Capacity is the lower
+                // end of the 1.4–2 m² the page states for 1+9.
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60),
+                            isEstimated: true
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60),
+                            isEstimated: true
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.4),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.4)
+                    ]
+                )
+            ]
+        ),
+        // ADOX Adostab (adox.de product page): image-silver stabiliser with wetting agent,
+        // used as the last bath after a thorough wash and not washed out. Dilution 1+20
+        // to 1+40, 120 seconds, 2 m² per litre. No temperature is named (listed at 20 °C).
+        Chemical(
+            id: "adox-adostab",
+            manufacturer: "ADOX",
+            name: "Adostab",
+            role: .stabilizer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+20",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+40",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - Rollei (tray, 20 °C)
+    /// Data sheets published by Maco Photo Products (Hans O. Mahn), the maker of the
+    /// Rollei analog chemistry.
+    static let rollei: [Chemical] = [
+        // ROLLEI RPN Print Neutral data sheet (Maco, 2019): "equally suitable for PE/RC and
+        // FB papers", one time per dilution at 20 °C, tray processing.
+        Chemical(
+            id: "rollei-rpn-print-neutral",
+            manufacturer: "Rollei",
+            name: "RPN Print Neutral",
+            role: .developer,
+            dilutions: [
+                // Normal contrast: 2 min, 1.8 m²/L.
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.8),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.8)
+                    ]
+                ),
+                // Increased contrast: 2 min, 2.5 m²/L.
+                ChemicalDilution(
+                    ratio: "1+6",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.5),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.5)
+                    ]
+                ),
+                // Decreased contrast: 2–3 min, 1.4 m²/L.
+                ChemicalDilution(
+                    ratio: "1+12",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 180)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 180)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.4),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.4)
+                    ]
+                ),
+                // Fast development: 1–1.5 min, 3.6 m²/L. The sheet also lists 1+4 for
+                // processors with "individual" times; that row is not in the catalog.
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 90)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 90)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.6),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 3.6)
+                    ]
+                ),
+                // Rapid access: 0.5–0.75 min, 5 m²/L.
+                ChemicalDilution(
+                    ratio: "1+2",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 30, maximum: 45)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 30, maximum: 45)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5)
+                    ]
+                )
+            ]
+        ),
+        // ROLLEI RCS Citro Stop data sheet (Maco, 2019): 1+19 at 20 °C, stopping time
+        // 1 min for PE/RC and FB papers. No capacity is printed (indicator bath).
+        Chemical(
+            id: "rollei-rcs-citro-stop",
+            manufacturer: "Rollei",
+            name: "RCS Citro Stop",
+            role: .stopBath,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        )
+                    ]
+                )
+            ]
+        ),
+        // ROLLEI RXA Fix Acid data sheet (Maco, 2019): times hold for 18–40 °C (listed at
+        // 20 °C), capacity in m² per litre. Can be replenished for machines; these are
+        // the manual times.
+        Chemical(
+            id: "rollei-rxa-fix-acid",
+            manufacturer: "Rollei",
+            name: "RXA Fix Acid",
+            role: .fixer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 4)
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 3)
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 180)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 180, maximum: 240)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2)
+                    ]
+                )
+            ]
+        ),
+        // ROLLEI RXN Fix Neutral data sheet (Maco, 2019), 20 °C. No capacity is printed.
+        Chemical(
+            id: "rollei-rxn-fix-neutral",
+            manufacturer: "Rollei",
+            name: "RXN Fix Neutral",
+            role: .fixer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        )
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 180)
+                        )
+                    ]
+                ),
+                // The sheet gives no fiber-base time at 1+9.
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 180)
+                        )
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - Compard (tray, 20 °C)
+    /// Data sheet published by Maco Photo Products.
+    static let compard: [Chemical] = [
+        // COMPARD Fix Ag data sheet (Maco, 2023), 20 °C. The sheet prints a capacity of
+        // 2.6 m² (RC) and 1.5 m² (fiber) without saying per how much solution, so no
+        // capacity is stored.
+        Chemical(
+            id: "compard-fix-ag",
+            manufacturer: "Compard",
+            name: "Fix Ag",
+            role: .fixer,
+            dilutions: [
+                // Rapid fixer.
+                ChemicalDilution(
+                    ratio: "1+5",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 30, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 180)
+                        )
+                    ]
+                ),
+                // Standard fixer.
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 90)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 180, maximum: 300)
+                        )
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - Amaloco (tray)
+    /// Amaloco publishes no data sheets; times are from the maker's product pages.
+    static let amaloco: [Chemical] = [
+        // AMALOCO AM 6006 (amaloco.com): 1+9, 1.5 min for RC and 1.5–2 min for fiber-base
+        // papers. The page names no temperature; the usual 20 °C is assumed.
+        Chemical(
+            id: "amaloco-am-6006",
+            manufacturer: "Amaloco",
+            name: "AM 6006",
+            role: .developer,
+            dilutions: [
+                // 4–5 m² per litre of working solution; the lower end is stored.
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 90, maximum: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 4)
+                    ]
+                )
+            ]
+        ),
+        // AMALOCO S 10 (amaloco.com): citric-acid stop bath with indicator, 0.5–1 min at
+        // 1+19. No temperature is named; 20 °C is assumed.
+        Chemical(
+            id: "amaloco-s-10",
+            manufacturer: "Amaloco",
+            name: "S 10",
+            role: .stopBath,
+            dilutions: [
+                // 1–2 m² per litre of solution; the lower end is stored.
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 30, maximum: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 30, maximum: 60)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1)
+                    ]
+                )
+            ]
+        ),
+        // AMALOCO X 55 (amaloco.com): RC paper 30 s – 1 min at 1+4, fiber-base paper
+        // 4–6 min at 1+7. No temperature is named; 20 °C is assumed.
+        Chemical(
+            id: "amaloco-x-55",
+            manufacturer: "Amaloco",
+            name: "X 55",
+            role: .fixer,
+            dilutions: [
+                // 450 sheets 18x24 cm of RC paper per litre of concentrate = 3.9 m² per
+                // litre at 1+4. The page gives no fiber-base time at this dilution.
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 30, maximum: 60)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.9)
+                    ]
+                ),
+                // 320 sheets 18x24 cm of fiber-base paper per litre of concentrate = 1.7 m²
+                // per litre at 1+7. The page gives no RC time at this dilution.
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 240, maximum: 360)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.7)
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - Moersch (tray)
+    /// Moersch publishes no data sheets; times are from the maker's product pages.
+    static let moersch: [Chemical] = [
+        // MOERSCH SE2 Warm (moersch-photochemie.de product page).
+        Chemical(
+            id: "moersch-se2-warm",
+            manufacturer: "Moersch",
+            name: "SE2 Warm",
+            role: .developer,
+            dilutions: [
+                // The maker's optimum: 2 min at 20 °C. 300 sheets 24x30 cm per litre of
+                // concentrate = 1.4 m² per litre at 1+14.
+                ChemicalDilution(
+                    ratio: "1+14",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.4),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.4)
+                    ]
+                ),
+                // 60–75 s at 20 °C, recommended for RC papers only. 2.2 m² per litre.
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 75)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.2)
+                    ]
+                )
+            ]
+        ),
+        // MOERSCH ATS Schnellfixierbad alkalisch (moersch-photochemie.de): papers
+        // 45–120 s at 1+5. No temperature is named (20 °C assumed); the "2–4 m²"
+        // capacity is printed without a volume, so none is stored.
+        Chemical(
+            id: "moersch-ats-alkaline",
+            manufacturer: "Moersch",
+            name: "ATS alkaline",
+            role: .fixer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+5",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 45, maximum: 120)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 45, maximum: 120)
+                        )
+                    ]
+                )
+            ]
+        ),
+        // MOERSCH Lobostab (moersch-photochemie.de): wetting agent with image-silver
+        // stabiliser, last bath. 1+19, one minute; 500 ml of concentrate treats about
+        // 20 m² of paper = 2 m² per litre of working solution.
+        Chemical(
+            id: "moersch-lobostab",
+            manufacturer: "Moersch",
+            name: "Lobostab",
+            role: .stabilizer,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 60)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 60)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                    ]
+                )
+            ]
+        )
+    ]
+
+    // MARK: - Wash aids (tray, fiber-base paper only)
+
+    /// Wash aids go between the fixer and the wash and are for fiber-base paper only,
+    /// so every time rule is a fiber-base rule. `washAid` holds what the maker says
+    /// about the rinse before the bath and the wash after it; where the maker says
+    /// nothing, the paper's own wash time stays.
+    static let washAids: [Chemical] = [
+        // ILFORD WASHAID (ILFORD Technical Information "Washing photographic film &
+        // papers", and "Optimum permanence wash sequence for FB papers"): at 18–24 °C
+        // including the wash water – first wash 5 min, WASHAID 1+4 for 10 min, final
+        // wash 5 min. ILFORD gives the sequence for its own papers and non-hardening
+        // fixers and warns that other makers' papers may need longer, so the 5 minute
+        // wash is applied to ILFORD / HARMAN papers only. No capacity is published.
+        Chemical(
+            id: "ilford-washaid",
+            manufacturer: "Ilford",
+            name: "WASHAID",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 600)
+                        )
+                    ],
+                    washAid: WashAidProcedure(
+                        rinseBefore: 5 * 60,
+                        washAfter: 5 * 60,
+                        washAfterIsForOwnBrandOnly: true,
+                        washAfterMinimumTemperatureCelsius: 18
+                    )
+                )
+            ]
+        ),
+        // KODAK PROFESSIONAL Hypo Clearing Agent (E-103CP): stock diluted 1:4, 10–30 °C,
+        // 2 min single weight, 3 min double weight – every fiber-base paper in the
+        // catalog is double weight. Capacity 21 sheets 8x10 in per litre without a
+        // pre-rinse = 1.08 m². AJ-3: it reduces the wash to 20 minutes for double-weight
+        // papers and is not recommended for RC papers.
+        Chemical(
+            id: "kodak-hypo-clearing-agent",
+            manufacturer: "Kodak",
+            name: "Hypo Clearing Agent",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+4",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 180)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.08)
+                    ],
+                    washAid: WashAidProcedure(washAfter: 20 * 60)
+                )
+            ]
+        ),
+        // ADOX Thio-Clear Eco (adox.de product page): 1+19; rinse the fixed print
+        // briefly, bathe 1–2 minutes, then wash half as long as without it.
+        // 60 m² per litre of working solution.
+        Chemical(
+            id: "adox-thio-clear-eco",
+            manufacturer: "ADOX",
+            name: "Thio-Clear Eco",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 120)
+                        )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 60)
+                    ],
+                    washAid: WashAidProcedure(washAfterFactor: 0.5)
+                )
+            ]
+        ),
+        // MOERSCH Wässerungshilfe / HCA (moersch-photochemie.de): papers 1+9 for three
+        // minutes, 1+19 for five. The maker gives no shortened wash and no capacity,
+        // so the paper's own wash time stays.
+        Chemical(
+            id: "moersch-hca",
+            manufacturer: "Moersch",
+            name: "HCA",
+            role: .washAid,
+            dilutions: [
+                ChemicalDilution(
+                    ratio: "1+9",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 180)
+                        )
+                    ]
+                ),
+                ChemicalDilution(
+                    ratio: "1+19",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 300)
+                        )
                     ]
                 )
             ]

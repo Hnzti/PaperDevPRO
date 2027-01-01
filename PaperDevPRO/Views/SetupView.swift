@@ -47,6 +47,16 @@ struct SetupView: View {
     @State private var tonerVolumeMilliliters: Int
     @State private var toningSeconds: Int
     @State private var isTonerUsageSynced = true
+    @State private var isStabilizingEnabled: Bool
+    @State private var selectedStabilizer: Chemical
+    @State private var selectedStabilizerDilution: ChemicalDilution
+    @State private var stabilizerVolumeMilliliters: Int
+    @State private var isStabilizerUsageSynced = true
+    @State private var isWashAidEnabled: Bool
+    @State private var selectedWashAid: Chemical
+    @State private var selectedWashAidDilution: ChemicalDilution
+    @State private var washAidVolumeMilliliters: Int
+    @State private var isWashAidUsageSynced = true
     @State private var isDeveloperTransferSynced = true
     @State private var isStopBathTransferSynced = true
     @State private var isFixerTransferSynced = true
@@ -56,6 +66,9 @@ struct SetupView: View {
     @State private var isStopBathUsageSynced = true
     @State private var isFixerUsageSynced = true
     @State private var phaseDurationOverrides: [ProcessPhase: Int]
+    /// Paper + chemistry + temperatures of the preset that was just loaded. Its manual
+    /// times belong to exactly that combination, so they must not be cleaned up as stale.
+    @State private var appliedOverrideIdentity: SetupOverrideIdentity?
     /// Stable identity for `computedSession`. A fresh `UUID()` per evaluation made the
     /// session compare unequal on every redraw, which broke `ForEach` and change tracking.
     @State private var sessionID: UUID
@@ -121,6 +134,20 @@ struct SetupView: View {
         _selectedTonerTemperature = State(initialValue: initialSession.toningTemperatureCelsius)
         _tonerVolumeMilliliters = State(initialValue: initialSession.toningVolumeMilliliters)
         _toningSeconds = State(initialValue: Int(initialSession.toningDuration.rounded()))
+        _isStabilizingEnabled = State(initialValue: initialSession.isStabilizingEnabled)
+        let stabilizer = initialSession.stabilizer ?? DarkroomCatalog.stabilizers.first ?? initialSession.fixer
+        _selectedStabilizer = State(initialValue: stabilizer)
+        _selectedStabilizerDilution = State(
+            initialValue: initialSession.stabilizerDilution ?? stabilizer.preferredDilution(for: initialSession.paper)
+        )
+        _stabilizerVolumeMilliliters = State(initialValue: initialSession.stabilizerVolumeMilliliters)
+        _isWashAidEnabled = State(initialValue: initialSession.isWashAidEnabled)
+        let washAid = initialSession.washAid ?? DarkroomCatalog.washAids.first ?? initialSession.fixer
+        _selectedWashAid = State(initialValue: washAid)
+        _selectedWashAidDilution = State(
+            initialValue: initialSession.washAidDilution ?? washAid.preferredDilution(for: initialSession.paper)
+        )
+        _washAidVolumeMilliliters = State(initialValue: initialSession.washAidVolumeMilliliters)
         _phaseDurationOverrides = State(
             initialValue: initialSession.phaseDurationOverrides.mapValues { Int($0.rounded()) }
         )
@@ -154,8 +181,12 @@ struct SetupView: View {
                     developerSection
                     stopBathSection
                     fixerSection
+                    if isWashAidOffered {
+                        washAidSection
+                    }
                     washSection
                     toningSection
+                    stabilizingSection
                     processSection
 
                     documentationLegend
@@ -181,7 +212,7 @@ struct SetupView: View {
             guard !isResettingProject else { return }
             onApply(session)
         }
-        .sheet(item: $activePicker) { picker in
+        .sheet(item: $activePicker, onDismiss: registerSelectedVolumes) { picker in
             AnyView(pickerSheet(for: picker))
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.hidden)
@@ -203,13 +234,20 @@ struct SetupView: View {
     private var setupChangeTrackers: some View {
         Color.clear
             .accessibilityHidden(true)
-            .onChange(of: volumeSnapshot) { _, snapshot in
-                registerVolume(snapshot.developer, chemical: selectedDeveloper, dilution: selectedDeveloperDilution)
-                registerVolume(snapshot.stopBath, chemical: selectedStopBath, dilution: selectedStopBathDilution)
-                registerVolume(snapshot.fixer, chemical: selectedFixer, dilution: selectedFixerDilution)
-                registerVolume(snapshot.toner, chemical: selectedToner, dilution: selectedTonerDilution)
+            .onChange(of: volumeSnapshot) { _, _ in
+                // The two volume wheels pass through values nobody meant (1 l → "0 l" →
+                // 500 ml). Balancing the ledger at every stop read that as pouring the
+                // bath out and refilling it fresh, so it waits for the sheet to close.
+                guard !isVolumePickerOpen else { return }
+                registerSelectedVolumes()
             }
             .onChange(of: overrideIdentity) { old, new in
+                let applied = appliedOverrideIdentity
+                appliedOverrideIdentity = nil
+
+                // A preset arrives as a whole, manual times included. Only a change
+                // the user makes by hand afterwards makes those times stale.
+                guard new != applied else { return }
                 applyStaleOverrideCleanup(from: old, to: new)
             }
     }
@@ -219,7 +257,9 @@ struct SetupView: View {
             developer: developerVolumeMilliliters,
             stopBath: stopBathVolumeMilliliters,
             fixer: fixerVolumeMilliliters,
-            toner: tonerVolumeMilliliters
+            toner: tonerVolumeMilliliters,
+            stabilizer: stabilizerVolumeMilliliters,
+            washAid: washAidVolumeMilliliters
         )
     }
 
@@ -238,7 +278,32 @@ struct SetupView: View {
             washTemperature: washTemperature,
             tonerID: selectedToner.id,
             tonerDilutionID: selectedTonerDilution.id,
-            tonerTemperature: selectedTonerTemperature
+            tonerTemperature: selectedTonerTemperature,
+            stabilizerID: selectedStabilizer.id,
+            stabilizerDilutionID: selectedStabilizerDilution.id,
+            washAidKey: isWashAidActive ? "\(selectedWashAid.id)|\(selectedWashAidDilution.id)" : ""
+        )
+    }
+
+    /// Fiber-base paper only: resin-coated paper washes in minutes and needs no wash aid.
+    private var isWashAidOffered: Bool {
+        selectedPaper.type == .fiberBased
+    }
+
+    private var isWashAidActive: Bool {
+        isWashAidEnabled && isWashAidOffered
+    }
+
+    /// The final wash as the timer will run it: the paper's own time, or the shorter
+    /// one the maker of the wash aid gives.
+    private var washSeconds: TimeInterval {
+        guard isWashAidActive else {
+            return selectedPaper.washDuration(for: washTemperature)
+        }
+        return selectedWashAidDilution.washDurationAfterWashAid(
+            for: selectedPaper,
+            waterTemperatureCelsius: washTemperature,
+            chemical: selectedWashAid
         )
     }
 
@@ -273,6 +338,16 @@ struct SetupView: View {
             || old.tonerTemperature != new.tonerTemperature {
             phaseDurationOverrides[.toning] = nil
             phaseDurationOverrides[.washAfterToning] = nil
+        }
+        if old.stabilizerID != new.stabilizerID
+            || old.stabilizerDilutionID != new.stabilizerDilutionID {
+            phaseDurationOverrides[.stabilizing] = nil
+        }
+        // Switching the wash aid on or off, or picking another one, changes the wash too.
+        if old.washAidKey != new.washAidKey {
+            phaseDurationOverrides[.rinse] = nil
+            phaseDurationOverrides[.washAid] = nil
+            phaseDurationOverrides[.wash] = nil
         }
     }
 
@@ -460,6 +535,14 @@ struct SetupView: View {
             toningTemperatureCelsius: selectedTonerTemperature,
             toningVolumeMilliliters: tonerVolumeMilliliters,
             toningDuration: TimeInterval(toningSeconds),
+            isStabilizingEnabled: isStabilizingEnabled,
+            stabilizer: isStabilizingEnabled ? selectedStabilizer : nil,
+            stabilizerDilution: isStabilizingEnabled ? selectedStabilizerDilution : nil,
+            stabilizerVolumeMilliliters: stabilizerVolumeMilliliters,
+            isWashAidEnabled: isWashAidEnabled,
+            washAid: isWashAidEnabled ? selectedWashAid : nil,
+            washAidDilution: isWashAidEnabled ? selectedWashAidDilution : nil,
+            washAidVolumeMilliliters: washAidVolumeMilliliters,
             phaseDurationOverrides: phaseDurationOverrides.mapValues(TimeInterval.init)
         )
     }
@@ -474,6 +557,29 @@ struct SetupView: View {
         )
     }
 
+    private var isVolumePickerOpen: Bool {
+        switch activePicker {
+        case .developerVolume, .stopBathVolume, .fixerVolume, .tonerVolume, .stabilizerVolume,
+             .washAidVolume:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func registerSelectedVolumes() {
+        registerVolume(developerVolumeMilliliters, chemical: selectedDeveloper, dilution: selectedDeveloperDilution)
+        registerVolume(stopBathVolumeMilliliters, chemical: selectedStopBath, dilution: selectedStopBathDilution)
+        registerVolume(fixerVolumeMilliliters, chemical: selectedFixer, dilution: selectedFixerDilution)
+        registerVolume(tonerVolumeMilliliters, chemical: selectedToner, dilution: selectedTonerDilution)
+        registerVolume(
+            stabilizerVolumeMilliliters,
+            chemical: selectedStabilizer,
+            dilution: selectedStabilizerDilution
+        )
+        registerVolume(washAidVolumeMilliliters, chemical: selectedWashAid, dilution: selectedWashAidDilution)
+    }
+
     private func registerCurrentVolumes() {
         registerVolume(developerVolumeMilliliters, chemical: selectedDeveloper, dilution: selectedDeveloperDilution)
         registerVolume(stopBathVolumeMilliliters, chemical: selectedStopBath, dilution: selectedStopBathDilution)
@@ -481,6 +587,18 @@ struct SetupView: View {
 
         if isToningEnabled {
             registerVolume(tonerVolumeMilliliters, chemical: selectedToner, dilution: selectedTonerDilution)
+        }
+
+        if isStabilizingEnabled {
+            registerVolume(
+                stabilizerVolumeMilliliters,
+                chemical: selectedStabilizer,
+                dilution: selectedStabilizerDilution
+            )
+        }
+
+        if isWashAidActive {
+            registerVolume(washAidVolumeMilliliters, chemical: selectedWashAid, dilution: selectedWashAidDilution)
         }
     }
 
@@ -565,7 +683,7 @@ struct SetupView: View {
                         selectedDeveloperDilution = developer.preferredDilution(for: selectedPaper)
                         selectedDeveloperTemperature = firstTemperature(
                             for: selectedDeveloperDilution,
-                            chemicalManufacturer: developer.manufacturer
+                            chemical: developer
                         )
                         activePicker = nil
                     }
@@ -576,12 +694,12 @@ struct SetupView: View {
                 title: copy.pickDeveloperDilution,
                 dilutions: documentedDilutions(for: selectedDeveloper),
                 selectedDilution: selectedDeveloperDilution,
-                chemicalManufacturer: selectedDeveloper.manufacturer
+                chemical: selectedDeveloper
             ) { dilution in
                 selectedDeveloperDilution = dilution
                 selectedDeveloperTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedDeveloper.manufacturer
+                    chemical: selectedDeveloper
                 )
             }
         case .developerVolume:
@@ -591,7 +709,7 @@ struct SetupView: View {
                 title: copy.pickDeveloperTemperature,
                 temperatures: availableTemperatures(
                     for: selectedDeveloperDilution,
-                    chemicalManufacturer: selectedDeveloper.manufacturer
+                    chemical: selectedDeveloper
                 ),
                 selectedTemperature: selectedDeveloperTemperature
             ) { temperature in
@@ -610,7 +728,7 @@ struct SetupView: View {
                         selectedStopBathDilution = stopBath.preferredDilution(for: selectedPaper)
                         selectedStopBathTemperature = firstTemperature(
                             for: selectedStopBathDilution,
-                            chemicalManufacturer: stopBath.manufacturer
+                            chemical: stopBath
                         )
                         activePicker = nil
                     }
@@ -621,12 +739,12 @@ struct SetupView: View {
                 title: copy.pickStopBathDilution,
                 dilutions: documentedDilutions(for: selectedStopBath),
                 selectedDilution: selectedStopBathDilution,
-                chemicalManufacturer: selectedStopBath.manufacturer
+                chemical: selectedStopBath
             ) { dilution in
                 selectedStopBathDilution = dilution
                 selectedStopBathTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedStopBath.manufacturer
+                    chemical: selectedStopBath
                 )
             }
         case .stopBathVolume:
@@ -636,7 +754,7 @@ struct SetupView: View {
                 title: copy.pickStopBathTemperature,
                 temperatures: availableTemperatures(
                     for: selectedStopBathDilution,
-                    chemicalManufacturer: selectedStopBath.manufacturer
+                    chemical: selectedStopBath
                 ),
                 selectedTemperature: selectedStopBathTemperature
             ) { temperature in
@@ -655,7 +773,7 @@ struct SetupView: View {
                         selectedFixerDilution = fixer.preferredDilution(for: selectedPaper)
                         selectedFixerTemperature = firstTemperature(
                             for: selectedFixerDilution,
-                            chemicalManufacturer: fixer.manufacturer
+                            chemical: fixer
                         )
                         activePicker = nil
                     }
@@ -666,12 +784,12 @@ struct SetupView: View {
                 title: copy.pickFixerDilution,
                 dilutions: documentedDilutions(for: selectedFixer),
                 selectedDilution: selectedFixerDilution,
-                chemicalManufacturer: selectedFixer.manufacturer
+                chemical: selectedFixer
             ) { dilution in
                 selectedFixerDilution = dilution
                 selectedFixerTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedFixer.manufacturer
+                    chemical: selectedFixer
                 )
             }
         case .fixerVolume:
@@ -681,7 +799,7 @@ struct SetupView: View {
                 title: copy.pickFixerTemperature,
                 temperatures: availableTemperatures(
                     for: selectedFixerDilution,
-                    chemicalManufacturer: selectedFixer.manufacturer
+                    chemical: selectedFixer
                 ),
                 selectedTemperature: selectedFixerTemperature
             ) { temperature in
@@ -725,7 +843,7 @@ struct SetupView: View {
                         selectedTonerDilution = toner.preferredDilution(for: selectedPaper)
                         selectedTonerTemperature = firstTemperature(
                             for: selectedTonerDilution,
-                            chemicalManufacturer: toner.manufacturer
+                            chemical: toner
                         )
                         activePicker = nil
                     }
@@ -736,12 +854,12 @@ struct SetupView: View {
                 title: copy.pickTonerDilution,
                 dilutions: documentedDilutions(for: selectedToner),
                 selectedDilution: selectedTonerDilution,
-                chemicalManufacturer: selectedToner.manufacturer
+                chemical: selectedToner
             ) { dilution in
                 selectedTonerDilution = dilution
                 selectedTonerTemperature = firstTemperature(
                     for: dilution,
-                    chemicalManufacturer: selectedToner.manufacturer
+                    chemical: selectedToner
                 )
             }
         case .tonerVolume:
@@ -751,15 +869,67 @@ struct SetupView: View {
                 title: copy.pickToningBathTemperature,
                 temperatures: availableTemperatures(
                     for: selectedTonerDilution,
-                    chemicalManufacturer: selectedToner.manufacturer
+                    chemical: selectedToner
                 ),
                 selectedTemperature: selectedTonerTemperature
             ) { temperature in
                 selectedTonerTemperature = temperature
             }
+        case .washAid:
+            selectionSheet(title: copy.sectionWashAid) {
+                brandFilterBar(brands: documentedChemicalBrands(in: DarkroomCatalog.washAids))
+                ForEach(filteredDocumentedChemicals(DarkroomCatalog.washAids)) { washAid in
+                    selectionButton(
+                        title: washAid.displayName,
+                        subtitle: washAid.dilutions.map(\.ratio).joined(separator: ", "),
+                        isSelected: washAid.id == selectedWashAid.id
+                    ) {
+                        selectedWashAid = washAid
+                        selectedWashAidDilution = washAid.preferredDilution(for: selectedPaper)
+                        activePicker = nil
+                    }
+                }
+            }
+        case .washAidDilution:
+            dilutionSheet(
+                title: copy.pickWashAidDilution,
+                dilutions: documentedDilutions(for: selectedWashAid),
+                selectedDilution: selectedWashAidDilution,
+                chemical: selectedWashAid
+            ) { dilution in
+                selectedWashAidDilution = dilution
+            }
+        case .washAidVolume:
+            volumePickerSheet(title: copy.pickWashAidVolume, milliliters: $washAidVolumeMilliliters)
+        case .stabilizer:
+            selectionSheet(title: copy.pickStabilizer) {
+                brandFilterBar(brands: documentedChemicalBrands(in: DarkroomCatalog.stabilizers))
+                ForEach(filteredDocumentedChemicals(DarkroomCatalog.stabilizers)) { stabilizer in
+                    selectionButton(
+                        title: stabilizer.displayName,
+                        subtitle: stabilizer.dilutions.map(\.ratio).joined(separator: ", "),
+                        isSelected: stabilizer.id == selectedStabilizer.id
+                    ) {
+                        selectedStabilizer = stabilizer
+                        selectedStabilizerDilution = stabilizer.preferredDilution(for: selectedPaper)
+                        activePicker = nil
+                    }
+                }
+            }
+        case .stabilizerDilution:
+            dilutionSheet(
+                title: copy.pickStabilizerDilution,
+                dilutions: documentedDilutions(for: selectedStabilizer),
+                selectedDilution: selectedStabilizerDilution,
+                chemical: selectedStabilizer
+            ) { dilution in
+                selectedStabilizerDilution = dilution
+            }
+        case .stabilizerVolume:
+            volumePickerSheet(title: copy.pickStabilizerVolume, milliliters: $stabilizerVolumeMilliliters)
         case .transferAfterWash:
             durationPickerSheet(
-                title: copy.pickTransferToToning,
+                title: isToningEnabled ? copy.pickTransferToToning : copy.processTransferToStabilizer,
                 totalSeconds: transferSecondsBinding(for: .afterWash)
             )
         case .transferAfterToning:
@@ -792,6 +962,21 @@ struct SetupView: View {
             )
         case .processWashAfterToningDuration:
             processDurationPickerSheet(title: copy.pickProcessWashAfterToningTime, phase: .washAfterToning)
+        case .processTransferToRinseDuration:
+            processDurationPickerSheet(title: copy.processTransferToRinse, phase: .transferToRinse)
+        case .processRinseDuration:
+            processDurationPickerSheet(title: copy.pickRinseTime, phase: .rinse)
+        case .processTransferToWashAidDuration:
+            processDurationPickerSheet(title: copy.processTransferToWashAid, phase: .transferToWashAid)
+        case .processWashAidDuration:
+            processDurationPickerSheet(title: copy.pickWashAidTime, phase: .washAid)
+        case .processTransferToStabilizerDuration:
+            processDurationPickerSheet(
+                title: copy.pickProcessTransferToStabilizerTime,
+                phase: .transferToStabilizer
+            )
+        case .processStabilizingDuration:
+            processDurationPickerSheet(title: copy.pickStabilizingTime, phase: .stabilizing)
         }
     }
 
@@ -799,18 +984,18 @@ struct SetupView: View {
         title: String,
         dilutions: [ChemicalDilution],
         selectedDilution: ChemicalDilution,
-        chemicalManufacturer: String,
+        chemical: Chemical,
         onSelect: @escaping (ChemicalDilution) -> Void
     ) -> some View {
         selectionSheet(title: title) {
             ForEach(dilutions) { dilution in
-                let temperature = firstTemperature(for: dilution, chemicalManufacturer: chemicalManufacturer)
+                let temperature = firstTemperature(for: dilution, chemical: chemical)
                 let subtitle = dilution.timeRules.isEmpty
                     ? copy.timeVisual
                     : dilution.timeRange(
                         for: selectedPaper,
                         temperatureCelsius: temperature,
-                        chemicalManufacturer: chemicalManufacturer
+                        chemical: chemical
                     ).displayText
                 selectionButton(
                     title: dilution.ratio,
@@ -1301,14 +1486,14 @@ struct SetupView: View {
             divider
             temperatureRow(
                 dilution: selectedDeveloperDilution,
-                chemicalManufacturer: selectedDeveloper.manufacturer,
+                chemical: selectedDeveloper,
                 temperature: selectedDeveloperTemperature,
                 picker: .developerTemperature
             )
             divider
             timeRow(
                 dilution: selectedDeveloperDilution,
-                chemicalManufacturer: selectedDeveloper.manufacturer,
+                chemical: selectedDeveloper,
                 temperatureCelsius: selectedDeveloperTemperature
             )
             divider
@@ -1346,14 +1531,14 @@ struct SetupView: View {
             divider
             temperatureRow(
                 dilution: selectedStopBathDilution,
-                chemicalManufacturer: selectedStopBath.manufacturer,
+                chemical: selectedStopBath,
                 temperature: selectedStopBathTemperature,
                 picker: .stopBathTemperature
             )
             divider
             timeRow(
                 dilution: selectedStopBathDilution,
-                chemicalManufacturer: selectedStopBath.manufacturer,
+                chemical: selectedStopBath,
                 temperatureCelsius: selectedStopBathTemperature
             )
             divider
@@ -1391,14 +1576,14 @@ struct SetupView: View {
             divider
             temperatureRow(
                 dilution: selectedFixerDilution,
-                chemicalManufacturer: selectedFixer.manufacturer,
+                chemical: selectedFixer,
                 temperature: selectedFixerTemperature,
                 picker: .fixerTemperature
             )
             divider
             timeRow(
                 dilution: selectedFixerDilution,
-                chemicalManufacturer: selectedFixer.manufacturer,
+                chemical: selectedFixer,
                 temperatureCelsius: selectedFixerTemperature
             )
             divider
@@ -1424,6 +1609,68 @@ struct SetupView: View {
         }
     }
 
+    /// Optional bath between the fixer and the wash, offered for fiber-base paper only.
+    /// Its transfers are edited in the process list, like the stabiliser's.
+    private var washAidSection: SetupCardSection {
+        settingsSection(title: copy.sectionWashAid) {
+            washAidToggleRow
+
+            if isWashAidEnabled {
+                divider
+                pickerRow(title: copy.rowChemistry, value: selectedWashAid.displayName, picker: .washAid)
+                divider
+                pickerRow(
+                    title: copy.rowDilution,
+                    value: selectedWashAidDilution.ratio,
+                    picker: .washAidDilution
+                )
+                divider
+                pickerRow(
+                    title: copy.rowVolume,
+                    value: millilitersText(washAidVolumeMilliliters),
+                    picker: .washAidVolume
+                )
+                divider
+                mixRows(dilution: selectedWashAidDilution, totalMilliliters: washAidVolumeMilliliters)
+                divider
+                if let rinse = selectedWashAidDilution.washAid?.rinseBefore {
+                    readOnlyRow(title: copy.phaseRinse, value: durationText(for: rinse))
+                } else {
+                    Text(copy.washAidRinseNote)
+                        .darkroomFont(14, weight: .semibold)
+                        .foregroundStyle(DarkroomPalette.red.opacity(0.75))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 12)
+                }
+                divider
+                timeRow(
+                    dilution: selectedWashAidDilution,
+                    chemical: selectedWashAid,
+                    temperatureCelsius: DevelopmentSession.washAidTemperatureCelsius
+                )
+                divider
+                readOnlyRow(title: copy.rowWashAfterWashAid, value: durationText(for: washSeconds))
+                divider
+                capacityRow(
+                    chemical: selectedWashAid,
+                    dilution: selectedWashAidDilution,
+                    totalMilliliters: washAidVolumeMilliliters
+                )
+                divider
+                usageRow(
+                    chemical: selectedWashAid,
+                    dilution: selectedWashAidDilution,
+                    isSynced: isWashAidUsageSynced
+                ) {
+                    isWashAidUsageSynced.toggle()
+                } onReset: {
+                    usageStore.reset(chemical: selectedWashAid, dilution: selectedWashAidDilution)
+                }
+            }
+        }
+    }
+
     private var washSection: SetupCardSection {
         settingsSection(title: copy.sectionWash) {
             pickerRow(
@@ -1434,10 +1681,10 @@ struct SetupView: View {
             divider
             readOnlyRow(
                 title: copy.rowWashTime,
-                value: durationText(for: selectedPaper.washDuration(for: washTemperature))
+                value: durationText(for: washSeconds)
             )
 
-            if isToningEnabled {
+            if isToningEnabled || isStabilizingEnabled {
                 divider
                 transferRow(
                     value: durationText(for: TimeInterval(transferAfterWashSeconds)),
@@ -1466,14 +1713,14 @@ struct SetupView: View {
                 divider
                 temperatureRow(
                     dilution: selectedTonerDilution,
-                    chemicalManufacturer: selectedToner.manufacturer,
+                    chemical: selectedToner,
                     temperature: selectedTonerTemperature,
                     picker: .tonerTemperature
                 )
                 divider
                 timeRow(
                     dilution: selectedTonerDilution,
-                    chemicalManufacturer: selectedToner.manufacturer,
+                    chemical: selectedToner,
                     temperatureCelsius: selectedTonerTemperature
                 )
                 if selectedTonerDilution.timeRules.isEmpty {
@@ -1499,6 +1746,62 @@ struct SetupView: View {
                     isSynced: isToningTransferSynced
                 ) {
                     toggleSync(for: .afterToning)
+                }
+            }
+        }
+    }
+
+    /// The optional last bath. It follows the final wash (the one after toning when that
+    /// is on) and nothing comes after it, so there is no transfer row here.
+    private var stabilizingSection: SetupCardSection {
+        settingsSection(title: copy.sectionStabilizing) {
+            stabilizingToggleRow
+
+            if isStabilizingEnabled {
+                divider
+                pickerRow(title: copy.rowChemistry, value: selectedStabilizer.displayName, picker: .stabilizer)
+                divider
+                pickerRow(
+                    title: copy.rowDilution,
+                    value: selectedStabilizerDilution.ratio,
+                    picker: .stabilizerDilution
+                )
+                divider
+                pickerRow(
+                    title: copy.rowVolume,
+                    value: millilitersText(stabilizerVolumeMilliliters),
+                    picker: .stabilizerVolume
+                )
+                divider
+                mixRows(dilution: selectedStabilizerDilution, totalMilliliters: stabilizerVolumeMilliliters)
+                divider
+                timeRow(
+                    dilution: selectedStabilizerDilution,
+                    chemical: selectedStabilizer,
+                    temperatureCelsius: DevelopmentSession.stabilizerTemperatureCelsius
+                )
+                divider
+                Text(copy.stabilizerNoWashNote)
+                    .darkroomFont(14, weight: .semibold)
+                    .foregroundStyle(DarkroomPalette.red.opacity(0.75))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                divider
+                capacityRow(
+                    chemical: selectedStabilizer,
+                    dilution: selectedStabilizerDilution,
+                    totalMilliliters: stabilizerVolumeMilliliters
+                )
+                divider
+                usageRow(
+                    chemical: selectedStabilizer,
+                    dilution: selectedStabilizerDilution,
+                    isSynced: isStabilizerUsageSynced
+                ) {
+                    isStabilizerUsageSynced.toggle()
+                } onReset: {
+                    usageStore.reset(chemical: selectedStabilizer, dilution: selectedStabilizerDilution)
                 }
             }
         }
@@ -1630,6 +1933,44 @@ struct SetupView: View {
         .buttonStyle(.plain)
     }
 
+    private var washAidToggleRow: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                isWashAidEnabled.toggle()
+            }
+        } label: {
+            HStack {
+                Text(copy.sectionWashAid)
+                    .darkroomFont(18, weight: isWashAidEnabled ? .bold : .semibold)
+                Spacer()
+                darkroomSwitch(isOn: isWashAidEnabled)
+            }
+            .foregroundStyle(DarkroomPalette.red)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var stabilizingToggleRow: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                isStabilizingEnabled.toggle()
+            }
+        } label: {
+            HStack {
+                Text(copy.sectionStabilizing)
+                    .darkroomFont(18, weight: isStabilizingEnabled ? .bold : .semibold)
+                Spacer()
+                darkroomSwitch(isOn: isStabilizingEnabled)
+            }
+            .foregroundStyle(DarkroomPalette.red)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var toningToggleRow: some View {
         Button {
             withAnimation(.easeInOut(duration: 0.15)) {
@@ -1637,7 +1978,7 @@ struct SetupView: View {
                 if isToningEnabled {
                     selectedTonerTemperature = firstTemperature(
                         for: selectedTonerDilution,
-                        chemicalManufacturer: selectedToner.manufacturer
+                        chemical: selectedToner
                     )
                 }
             }
@@ -1658,11 +1999,11 @@ struct SetupView: View {
     @ViewBuilder
     private func temperatureRow(
         dilution: ChemicalDilution,
-        chemicalManufacturer: String,
+        chemical: Chemical,
         temperature: Double,
         picker: SetupPicker
     ) -> some View {
-        if availableTemperatures(for: dilution, chemicalManufacturer: chemicalManufacturer).count > 1 {
+        if availableTemperatures(for: dilution, chemical: chemical).count > 1 {
             pickerRow(title: copy.rowTemperature, value: temperatureText(temperature), picker: picker)
         } else {
             readOnlyRow(title: copy.rowTemperature, value: temperatureText(temperature))
@@ -1671,21 +2012,21 @@ struct SetupView: View {
 
     private func timeRow(
         dilution: ChemicalDilution,
-        chemicalManufacturer: String,
+        chemical: Chemical,
         temperatureCelsius: Double
     ) -> some View {
         let hasPrintedTime = !dilution.timeRules.isEmpty
         let documented = hasPrintedTime && dilution.isDocumented(
             for: selectedPaper,
             temperatureCelsius: temperatureCelsius,
-            chemicalManufacturer: chemicalManufacturer
+            chemical: chemical
         )
         let value = hasPrintedTime
             ? dilution
                 .timeRange(
                     for: selectedPaper,
                     temperatureCelsius: temperatureCelsius,
-                    chemicalManufacturer: chemicalManufacturer
+                    chemical: chemical
                 )
                 .displayText
             : copy.timeVisual
@@ -1829,11 +2170,11 @@ struct SetupView: View {
 
     private func availableTemperatures(
         for dilution: ChemicalDilution,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> [Double] {
         let temperatures = dilution.availableTemperatures(
             for: selectedPaper,
-            chemicalManufacturer: chemicalManufacturer
+            chemical: chemical
         )
 
         // In Fahrenheit mode the wheel steps by whole °F instead of showing
@@ -1842,34 +2183,34 @@ struct SetupView: View {
             celsius: temperatures.isEmpty ? [20] : temperatures,
             documented: dilution.documentedTemperatures(
                 for: selectedPaper,
-                chemicalManufacturer: chemicalManufacturer
+                chemical: chemical
             )
         )
     }
 
     private func firstTemperature(
         for dilution: ChemicalDilution,
-        chemicalManufacturer: String
+        chemical: Chemical
     ) -> Double {
-        availableTemperatures(for: dilution, chemicalManufacturer: chemicalManufacturer).first ?? 20
+        availableTemperatures(for: dilution, chemical: chemical).first ?? 20
     }
 
     private func normalizeTemperatures() {
         selectedDeveloperTemperature = firstTemperature(
             for: selectedDeveloperDilution,
-            chemicalManufacturer: selectedDeveloper.manufacturer
+            chemical: selectedDeveloper
         )
         selectedStopBathTemperature = firstTemperature(
             for: selectedStopBathDilution,
-            chemicalManufacturer: selectedStopBath.manufacturer
+            chemical: selectedStopBath
         )
         selectedFixerTemperature = firstTemperature(
             for: selectedFixerDilution,
-            chemicalManufacturer: selectedFixer.manufacturer
+            chemical: selectedFixer
         )
         selectedTonerTemperature = firstTemperature(
             for: selectedTonerDilution,
-            chemicalManufacturer: selectedToner.manufacturer
+            chemical: selectedToner
         )
     }
 
@@ -1898,7 +2239,7 @@ struct SetupView: View {
 
     private func documentedDilutions(for chemical: Chemical) -> [ChemicalDilution] {
         let applicable = chemical.dilutions.filter { dilution in
-            if dilution.isApplicable(for: selectedPaper, chemicalManufacturer: chemical.manufacturer) {
+            if dilution.isApplicable(for: selectedPaper, chemical: chemical) {
                 return true
             }
 
@@ -1932,6 +2273,10 @@ struct SetupView: View {
             return selectedFixer.manufacturer
         case .toner:
             return selectedToner.manufacturer
+        case .stabilizer:
+            return selectedStabilizer.manufacturer
+        case .washAid:
+            return selectedWashAid.manufacturer
         default:
             return selectedPaper.manufacturer
         }
@@ -1939,6 +2284,7 @@ struct SetupView: View {
 
     private func applyPaperSelection(_ paper: Paper) {
         let previousSize = selectedPaperSize
+        let previousPaper = selectedPaper
         selectedPaper = paper
         if paper.availableSizes.contains(where: { $0.id == previousSize.id }) {
             selectedPaperSize = previousSize
@@ -1948,7 +2294,7 @@ struct SetupView: View {
             selectedPaperSize = paper.availableSizes.first ?? previousSize
         }
         applyTestStripPaperSelection(paper)
-        syncChemistry(to: paper)
+        syncChemistry(from: previousPaper, to: paper)
         normalizeTemperatures()
     }
 
@@ -1964,14 +2310,27 @@ struct SetupView: View {
         }
     }
 
-    private func syncChemistry(to paper: Paper) {
-        if !selectedDeveloper.isApplicable(for: paper),
-           let developer = DarkroomCatalog.developers.first(where: { $0.isApplicable(for: paper) }) {
+    private func syncChemistry(from previousPaper: Paper, to paper: Paper) {
+        // The developer follows the paper's brand: one that had the datasheet seal on the
+        // previous paper and loses it on the new one gives way to a sealed developer. A
+        // developer the user chose across brands (no seal before either) stays.
+        let sealedDeveloper = DarkroomCatalog.developers.first { $0.isDocumented(for: paper) }
+        let developerFollowsBrand = selectedDeveloper.isDocumented(for: previousPaper)
+            && !selectedDeveloper.isDocumented(for: paper)
+        let developerReplacement: Chemical? = if !selectedDeveloper.isApplicable(for: paper) {
+            sealedDeveloper ?? DarkroomCatalog.developers.first { $0.isApplicable(for: paper) }
+        } else if developerFollowsBrand {
+            sealedDeveloper
+        } else {
+            nil
+        }
+
+        if let developer = developerReplacement {
             selectedDeveloper = developer
             selectedDeveloperDilution = developer.preferredDilution(for: paper)
         } else if !selectedDeveloperDilution.isApplicable(
             for: paper,
-            chemicalManufacturer: selectedDeveloper.manufacturer
+            chemical: selectedDeveloper
         ) {
             selectedDeveloperDilution = selectedDeveloper.preferredDilution(for: paper)
         }
@@ -1982,7 +2341,7 @@ struct SetupView: View {
             selectedStopBathDilution = stopBath.preferredDilution(for: paper)
         } else if !selectedStopBathDilution.isApplicable(
             for: paper,
-            chemicalManufacturer: selectedStopBath.manufacturer
+            chemical: selectedStopBath
         ) {
             selectedStopBathDilution = selectedStopBath.preferredDilution(for: paper)
         }
@@ -1993,7 +2352,7 @@ struct SetupView: View {
             selectedFixerDilution = fixer.preferredDilution(for: paper)
         } else if !selectedFixerDilution.isApplicable(
             for: paper,
-            chemicalManufacturer: selectedFixer.manufacturer
+            chemical: selectedFixer
         ) {
             selectedFixerDilution = selectedFixer.preferredDilution(for: paper)
         }
@@ -2005,7 +2364,7 @@ struct SetupView: View {
                 selectedTonerDilution = toner.preferredDilution(for: paper)
                 selectedTonerTemperature = firstTemperature(
                     for: selectedTonerDilution,
-                    chemicalManufacturer: toner.manufacturer
+                    chemical: toner
                 )
             } else if DarkroomCatalog.toners.contains(where: { $0.isApplicable(for: paper) }) == false {
                 isToningEnabled = false
@@ -2224,7 +2583,22 @@ struct SetupView: View {
         selectedTonerTemperature = session.toningTemperatureCelsius
         tonerVolumeMilliliters = session.toningVolumeMilliliters
         toningSeconds = Int(session.toningDuration.rounded())
+        isStabilizingEnabled = session.isStabilizingEnabled
+        if let stabilizer = session.stabilizer {
+            selectedStabilizer = stabilizer
+            selectedStabilizerDilution = session.stabilizerDilution
+                ?? stabilizer.preferredDilution(for: session.paper)
+        }
+        stabilizerVolumeMilliliters = session.stabilizerVolumeMilliliters
+        isWashAidEnabled = session.isWashAidEnabled
+        if let washAid = session.washAid {
+            selectedWashAid = washAid
+            selectedWashAidDilution = session.washAidDilution
+                ?? washAid.preferredDilution(for: session.paper)
+        }
+        washAidVolumeMilliliters = session.washAidVolumeMilliliters
         phaseDurationOverrides = session.phaseDurationOverrides.mapValues { Int($0.rounded()) }
+        appliedOverrideIdentity = overrideIdentity
     }
 
     private func baseProcessDurationSeconds(for phase: ProcessPhase) -> Int {
@@ -2257,7 +2631,15 @@ struct SetupView: View {
             tonerDilution: isToningEnabled ? selectedTonerDilution : nil,
             toningTemperatureCelsius: selectedTonerTemperature,
             toningVolumeMilliliters: tonerVolumeMilliliters,
-            toningDuration: TimeInterval(toningSeconds)
+            toningDuration: TimeInterval(toningSeconds),
+            isStabilizingEnabled: isStabilizingEnabled,
+            stabilizer: isStabilizingEnabled ? selectedStabilizer : nil,
+            stabilizerDilution: isStabilizingEnabled ? selectedStabilizerDilution : nil,
+            stabilizerVolumeMilliliters: stabilizerVolumeMilliliters,
+            isWashAidEnabled: isWashAidEnabled,
+            washAid: isWashAidEnabled ? selectedWashAid : nil,
+            washAidDilution: isWashAidEnabled ? selectedWashAidDilution : nil,
+            washAidVolumeMilliliters: washAidVolumeMilliliters
         )
 
         let duration = baseSession.resolvedPhases().first { $0.phase == phase }?.duration ?? 0
@@ -2288,6 +2670,18 @@ struct SetupView: View {
             return .processTransferToWashAfterToningDuration
         case .washAfterToning:
             return .processWashAfterToningDuration
+        case .transferToRinse:
+            return .processTransferToRinseDuration
+        case .rinse:
+            return .processRinseDuration
+        case .transferToWashAid:
+            return .processTransferToWashAidDuration
+        case .washAid:
+            return .processWashAidDuration
+        case .transferToStabilizer:
+            return .processTransferToStabilizerDuration
+        case .stabilizing:
+            return .processStabilizingDuration
         }
     }
 
@@ -2323,6 +2717,18 @@ struct SetupView: View {
             return copy.processTransferToWash
         case .washAfterToning:
             return copy.processWashAfterToning
+        case .transferToRinse:
+            return copy.processTransferToRinse
+        case .rinse:
+            return copy.phaseRinse
+        case .transferToWashAid:
+            return copy.processTransferToWashAid
+        case .washAid:
+            return copy.phaseTitle(.washAid)
+        case .transferToStabilizer:
+            return copy.processTransferToStabilizer
+        case .stabilizing:
+            return copy.sectionStabilizing
         }
     }
 
@@ -2364,6 +2770,12 @@ private enum SetupPicker: String, Identifiable {
     case tonerDilution
     case tonerVolume
     case tonerTemperature
+    case stabilizer
+    case stabilizerDilution
+    case stabilizerVolume
+    case washAid
+    case washAidDilution
+    case washAidVolume
     case processDeveloperDuration
     case processTransferToStopBathDuration
     case processStopBathDuration
@@ -2375,6 +2787,12 @@ private enum SetupPicker: String, Identifiable {
     case processToningDuration
     case processTransferToWashAfterToningDuration
     case processWashAfterToningDuration
+    case processTransferToStabilizerDuration
+    case processStabilizingDuration
+    case processTransferToRinseDuration
+    case processRinseDuration
+    case processTransferToWashAidDuration
+    case processWashAidDuration
 
     var id: String { rawValue }
 }
@@ -3200,6 +3618,8 @@ private struct SetupVolumeSnapshot: Equatable {
     var stopBath: Int
     var fixer: Int
     var toner: Int
+    var stabilizer: Int
+    var washAid: Int
 }
 
 private struct SetupOverrideIdentity: Equatable {
@@ -3217,6 +3637,9 @@ private struct SetupOverrideIdentity: Equatable {
     var tonerID: String
     var tonerDilutionID: String
     var tonerTemperature: Double
+    var stabilizerID: String
+    var stabilizerDilutionID: String
+    var washAidKey: String
 }
 
 #Preview {
