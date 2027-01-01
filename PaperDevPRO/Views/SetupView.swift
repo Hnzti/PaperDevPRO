@@ -2992,7 +2992,7 @@ struct SettingsSheetView: View {
     private var copy: AppCopy { settingsStore.copy }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1"
     }
 
     var body: some View {
