@@ -201,6 +201,11 @@ public enum ProcessPhase: String, CaseIterable, Codable, Hashable, Identifiable,
     case washAid
     case transferToWash
     case wash
+    /// Two-bath toners only: bleach, then a wash, before the toning bath.
+    case transferToBleach
+    case bleach
+    case transferToWashAfterBleach
+    case washAfterBleach
     case transferToToning
     case toning
     case transferToWashAfterToning
@@ -215,7 +220,8 @@ public enum ProcessPhase: String, CaseIterable, Codable, Hashable, Identifiable,
     public var isTransfer: Bool {
         switch self {
         case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning,
-             .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid:
+             .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid,
+             .transferToBleach, .transferToWashAfterBleach:
             return true
         default:
             return false
@@ -308,6 +314,31 @@ public struct WashAidProcedure: Codable, Hashable, Sendable {
     }
 }
 
+/// The wash between the two baths of a two-bath toner, by paper base.
+public struct BleachWashRule: Codable, Hashable, Sendable {
+    public let paperType: PaperType
+    public let timeRange: TimeRange
+
+    public init(paperType: PaperType, timeRange: TimeRange) {
+        self.paperType = paperType
+        self.timeRange = timeRange
+    }
+}
+
+/// The first bath of a two-bath toner: the print is bleached (bath A), washed, and
+/// only then toned (bath B). The dilution's own `timeRules` belong to bath B.
+public struct BleachProcedure: Codable, Hashable, Sendable {
+    /// Time in the bleach bath.
+    public let timeRules: [ProcessingTimeRule]
+    /// Wash after the bleach, before the toning bath.
+    public let washRules: [BleachWashRule]
+
+    public init(timeRules: [ProcessingTimeRule], washRules: [BleachWashRule]) {
+        self.timeRules = timeRules
+        self.washRules = washRules
+    }
+}
+
 public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     public let ratio: String
     public let timeRules: [ProcessingTimeRule]
@@ -315,6 +346,8 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     public let postToningWashRules: [PostToningWashRule]
     /// Only on a wash aid: the rinse before it and the wash after it.
     public let washAid: WashAidProcedure?
+    /// Only on a two-bath toner: the bleach bath and the wash that follow it.
+    public let bleach: BleachProcedure?
 
     public var id: String { ratio }
 
@@ -332,17 +365,19 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
         timeRules: [ProcessingTimeRule] = [],
         capacityRules: [ChemicalCapacityRule] = [],
         postToningWashRules: [PostToningWashRule] = [],
-        washAid: WashAidProcedure? = nil
+        washAid: WashAidProcedure? = nil,
+        bleach: BleachProcedure? = nil
     ) {
         self.ratio = ratio
         self.timeRules = timeRules
         self.capacityRules = capacityRules
         self.postToningWashRules = postToningWashRules
         self.washAid = washAid
+        self.bleach = bleach
     }
 
     private enum CodingKeys: String, CodingKey {
-        case ratio, timeRules, capacityRules, postToningWashRules, washAid
+        case ratio, timeRules, capacityRules, postToningWashRules, washAid, bleach
     }
 
     public init(from decoder: Decoder) throws {
@@ -355,6 +390,18 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
             forKey: .postToningWashRules
         ) ?? []
         washAid = try container.decodeIfPresent(WashAidProcedure.self, forKey: .washAid)
+        bleach = try container.decodeIfPresent(BleachProcedure.self, forKey: .bleach)
+    }
+
+    /// The bleach bath of a two-bath toner as a dilution of its own, so its time,
+    /// temperatures and seal are resolved by the same rules as any other bath.
+    public var bleachBath: ChemicalDilution? {
+        bleach.map { ChemicalDilution(ratio: ratio, timeRules: $0.timeRules) }
+    }
+
+    /// Wash between the bleach and the toning bath. `nil` when this is no two-bath toner.
+    public func bleachWashRange(for paper: Paper) -> TimeRange? {
+        bleach?.washRules.first { $0.paperType == paper.type }?.timeRange
     }
 
     /// Final wash after this wash aid. It is never longer than the paper's own wash,
@@ -413,6 +460,12 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     }
 
     public func availableTemperatures(for paper: Paper, chemical: Chemical) -> [Double] {
+        // A two-bath toner whose toning bath has no printed time is set up by the
+        // temperature of its bleach.
+        if timeRules.isEmpty, let bleachBath {
+            return bleachBath.availableTemperatures(for: paper, chemical: chemical)
+        }
+
         let temperatures = rules(for: paper, chemical: chemical)
             .map(\.temperatureCelsius)
         let uniqueTemperatures = Array(Set(temperatures)).sorted()
@@ -431,6 +484,7 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     /// Nezohledňuje teplotu.
     public func isDocumented(for paper: Paper, chemical: Chemical) -> Bool {
         !documentedRules(for: paper, chemical: chemical).isEmpty
+            || (bleachBath?.isDocumented(for: paper, chemical: chemical) ?? false)
     }
 
     /// True když pro papír máme použitelné pravidlo – i když je to jen výrobcem
@@ -438,6 +492,7 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
     /// o pečeť vs. vykřičník rozhoduje `isDocumented`.
     public func isApplicable(for paper: Paper, chemical: Chemical) -> Bool {
         !applicableRules(for: paper, chemical: chemical).isEmpty
+            || (bleachBath?.isApplicable(for: paper, chemical: chemical) ?? false)
     }
 
     /// True jen když je zobrazený čas **přesně** z datasheetu pro daný papír
@@ -454,7 +509,11 @@ public struct ChemicalDilution: Identifiable, Codable, Hashable, Sendable {
 
     /// Teploty přímo uvedené v datasheetu pro daný papír (bez vyplnění mezikroků).
     public func documentedTemperatures(for paper: Paper, chemical: Chemical) -> [Double] {
-        Array(
+        if timeRules.isEmpty, let bleachBath {
+            return bleachBath.documentedTemperatures(for: paper, chemical: chemical)
+        }
+
+        return Array(
             Set(
                 documentedRules(for: paper, chemical: chemical)
                     .map(\.temperatureCelsius)
@@ -719,22 +778,39 @@ public struct ProcessingTimeRule: Codable, Hashable, Sendable {
 public struct TimeRange: Codable, Hashable, Sendable {
     public let minimum: TimeInterval
     public let maximum: TimeInterval
+    /// The one time the maker recommends inside the range, when the sheet prints one
+    /// next to it (ILFORD: "2 min, range 1½–3"). Absent when only a range is given.
+    public let preferred: TimeInterval?
 
+    /// The time the timer starts from: the maker's own recommendation when there is
+    /// one, otherwise the middle of the range. A range a minute wide or more has no
+    /// meaningful middle to the second, so that one is rounded to a quarter minute
+    /// (45–180 s gives 2:00, not 1:53).
     public var recommended: TimeInterval {
+        if let preferred {
+            return preferred.rounded()
+        }
         if minimum == maximum {
             return minimum.rounded()
         }
-        return ((minimum + maximum) / 2).rounded()
+
+        let middle = (minimum + maximum) / 2
+        guard maximum - minimum >= 60 else {
+            return middle.rounded()
+        }
+        return min(max((middle / 15).rounded() * 15, minimum), maximum)
     }
 
     public init(seconds: TimeInterval) {
         self.minimum = seconds
         self.maximum = seconds
+        self.preferred = nil
     }
 
-    public init(minimum: TimeInterval, maximum: TimeInterval) {
+    public init(minimum: TimeInterval, maximum: TimeInterval, recommended: TimeInterval? = nil) {
         self.minimum = minimum
         self.maximum = maximum
+        self.preferred = recommended
     }
 
     public static func interpolate(
@@ -751,7 +827,11 @@ public struct TimeRange: Codable, Hashable, Sendable {
         let progress = (targetTemperature - lowerTemperature) / (upperTemperature - lowerTemperature)
         let minimum = lowerRange.minimum + ((upperRange.minimum - lowerRange.minimum) * progress)
         let maximum = lowerRange.maximum + ((upperRange.maximum - lowerRange.maximum) * progress)
-        return TimeRange(minimum: minimum.rounded(), maximum: maximum.rounded())
+        var preferred: TimeInterval?
+        if let lower = lowerRange.preferred, let upper = upperRange.preferred {
+            preferred = (lower + ((upper - lower) * progress)).rounded()
+        }
+        return TimeRange(minimum: minimum.rounded(), maximum: maximum.rounded(), recommended: preferred)
     }
 
     public var displayText: String {
@@ -1256,6 +1336,51 @@ public struct DevelopmentSession: Identifiable, Codable, Hashable, Sendable {
             )
 
             if isToningEnabled {
+                // A two-bath toner bleaches the print first and washes it before the
+                // toning bath; the transfers reuse the times set for toning.
+                if let toner, let tonerDilution, let bleachBath = tonerDilution.bleachBath {
+                    phases.append(
+                        TimedProcessPhase(
+                            phase: .transferToBleach,
+                            duration: duration(for: .transferToBleach, defaultDuration: transferAfterWashDuration)
+                        )
+                    )
+                    phases.append(
+                        TimedProcessPhase(
+                            phase: .bleach,
+                            duration: duration(
+                                for: .bleach,
+                                defaultDuration: bleachBath
+                                    .timeRange(
+                                        for: paper,
+                                        temperatureCelsius: toningTemperatureCelsius,
+                                        chemical: toner
+                                    )
+                                    .recommended
+                            )
+                        )
+                    )
+                    phases.append(
+                        TimedProcessPhase(
+                            phase: .transferToWashAfterBleach,
+                            duration: duration(
+                                for: .transferToWashAfterBleach,
+                                defaultDuration: transferAfterToningDuration
+                            )
+                        )
+                    )
+                    phases.append(
+                        TimedProcessPhase(
+                            phase: .washAfterBleach,
+                            duration: duration(
+                                for: .washAfterBleach,
+                                defaultDuration: tonerDilution.bleachWashRange(for: paper)?.recommended
+                                    ?? paper.washDuration(for: washTemperatureCelsius)
+                            )
+                        )
+                    )
+                }
+
                 phases.append(
                     TimedProcessPhase(
                         phase: .transferToToning,

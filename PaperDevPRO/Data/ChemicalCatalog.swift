@@ -87,10 +87,13 @@ enum ChemicalCatalog {
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 60, maximum: 100)
                         ),
+                        // Fomatone MG Classic sheet (FOMA 04/25, CZ and EN): Fomatol LQN 1+7
+                        // 1–3 min. The developers sheet (04/23) still prints 90–180 s; the
+                        // newer sheet of the paper itself is followed.
                         ProcessingTimeRule(
                             paperID: "foma-fomatone-mg-classic",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 60, maximum: 180)
                         ),
                         ProcessingTimeRule(
                             paperID: "foma-retrobrom-sp",
@@ -436,6 +439,13 @@ enum ChemicalCatalog {
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
                             timeRange: TimeRange(seconds: 90)
+                        ),
+                        // List papíru Fomatone MG Classic (FOMA 04/25, česky i anglicky)
+                        // uvádí pro tento barytový papír kratší čas: Fomafix 1+5 1,5 min.
+                        ProcessingTimeRule(
+                            paperID: "foma-fomatone-mg-classic",
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 90)
                         )
                     ],
                     capacityRules: [
@@ -467,6 +477,12 @@ enum ChemicalCatalog {
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
                             timeRange: TimeRange(seconds: 180)
+                        ),
+                        // List papíru Fomatone MG Classic (FOMA 04/25): Fomafix P 3 min.
+                        ProcessingTimeRule(
+                            paperID: "foma-fomatone-mg-classic",
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(seconds: 180)
                         )
                     ],
                     capacityRules: [
@@ -483,29 +499,40 @@ enum ChemicalCatalog {
             role: .toner,
             dilutions: [
                 // Two-bath sulphide toner (bleach A + toner B), both mixed 1+9.
-                // Datasheet: bleach 2–3 min at 25 °C. Bath B is visual (until the
-                // darkest areas are toned). Final wash follows the paper's wash rules.
+                // Datasheet: bleach 2–3 min at 25 °C, then an intensive wash – 3 min
+                // for RC, 20–30 min for baryta papers – and only then bath B, which
+                // is visual (until the darkest areas are toned) and has no printed
+                // time. Final wash follows the paper's wash rules.
                 // Capacity (Fomatoner Sepia sheet, FOMA 04/25): one set (2 x 250 ml of
                 // concentrate = 2.5 L of each bath) tones about 5 m² → 2.0 m² per litre
                 // of bath, RC and FB.
                 ChemicalDilution(
                     ratio: "1+9",
-                    timeRules: [
-                        ProcessingTimeRule(
-                            paperType: .resinCoated,
-                            temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 120, maximum: 180)
-                        ),
-                        ProcessingTimeRule(
-                            paperType: .fiberBased,
-                            temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 120, maximum: 180)
-                        )
-                    ],
                     capacityRules: [
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0),
                         ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0)
-                    ]
+                    ],
+                    bleach: BleachProcedure(
+                        timeRules: [
+                            ProcessingTimeRule(
+                                paperType: .resinCoated,
+                                temperatureCelsius: 25,
+                                timeRange: TimeRange(minimum: 120, maximum: 180)
+                            ),
+                            ProcessingTimeRule(
+                                paperType: .fiberBased,
+                                temperatureCelsius: 25,
+                                timeRange: TimeRange(minimum: 120, maximum: 180)
+                            )
+                        ],
+                        washRules: [
+                            BleachWashRule(paperType: .resinCoated, timeRange: TimeRange(seconds: 180)),
+                            BleachWashRule(
+                                paperType: .fiberBased,
+                                timeRange: TimeRange(minimum: 20 * 60, maximum: 30 * 60)
+                            )
+                        ]
+                    )
                 )
             ]
         ),
@@ -513,6 +540,9 @@ enum ChemicalCatalog {
 
     // MARK: - Ilford / HARMAN (dish/tray, 20 °C)
     // Capacities converted from sheets of 8×10" (0.051562 m²) to m²/L.
+    // For FB paper the developers sheet ("B&W Paper Developers", July 2010) prints a
+    // recommended time next to the range – MULTIGRADE 1+9 2 min (1½–3), 1+14 3 min
+    // (2–5), PQ UNIVERSAL and BROMOPHEN 2 min (1½–3). That time is the default.
     static let ilford: [Chemical] = [
         Chemical(
             id: "ilford-multigrade",
@@ -531,19 +561,22 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 120)
                         ),
                         ProcessingTimeRule(
                             paperID: "ilford-harman-direct-positive-fb",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 120)
                         ),
-                        // RC Cooltone: paper developers TDS – „approximately double these
-                        // times … to obtain the coolest image colour“.
+                        // MULTIGRADE RC COOLTONE. The current sheet ("MULTIGRADE RC PAPERS",
+                        // Oct 2020) says all MULTIGRADE RC papers are processed the same way
+                        // – that time is the default. The paper's own older sheet (June
+                        // 2010) gives about double "to obtain the coolest image colour" –
+                        // that is the upper end of the range. Same for the other developers.
                         ProcessingTimeRule(
                             paperID: "ilford-multigrade-rc-cooltone",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 120)
+                            timeRange: TimeRange(minimum: 60, maximum: 120, recommended: 60)
                         )
                     ],
                     capacityRules: [
@@ -569,17 +602,17 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 120, maximum: 300)
+                            timeRange: TimeRange(minimum: 120, maximum: 300, recommended: 180)
                         ),
                         ProcessingTimeRule(
                             paperID: "ilford-harman-direct-positive-fb",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 120, maximum: 300)
+                            timeRange: TimeRange(minimum: 120, maximum: 300, recommended: 180)
                         ),
                         ProcessingTimeRule(
                             paperID: "ilford-multigrade-rc-cooltone",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 180)
+                            timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 90)
                         )
                     ],
                     capacityRules: [
@@ -611,17 +644,17 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 120)
                         ),
                         ProcessingTimeRule(
                             paperID: "ilford-harman-direct-positive-fb",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 120)
                         ),
                         ProcessingTimeRule(
                             paperID: "ilford-multigrade-rc-cooltone",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 240)
+                            timeRange: TimeRange(minimum: 120, maximum: 240, recommended: 120)
                         )
                     ],
                     capacityRules: [
@@ -655,12 +688,12 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 120)
                         ),
                         ProcessingTimeRule(
                             paperID: "ilford-multigrade-rc-cooltone",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(seconds: 240)
+                            timeRange: TimeRange(minimum: 120, maximum: 240, recommended: 120)
                         )
                     ],
                     capacityRules: [
@@ -694,12 +727,12 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 120)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 150, maximum: 300)
+                            timeRange: TimeRange(minimum: 150, maximum: 300, recommended: 180)
                         ),
                         // MULTIGRADE FB WARMTONE sheet (July 2018) prints its own, shorter
                         // time for this developer: 1:30–3:00.
@@ -960,9 +993,10 @@ enum ChemicalCatalog {
                         )
                     ],
                     capacityRules: [
-                        // 100–150 / 75–100 × 8×10 → střed
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 6.4),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 4.5)
+                        // 100–150 / 75–100 sheets 8×10 per litre; the lower end is stored,
+                        // as for every capacity printed as a range.
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.2),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 3.9)
                     ]
                 )
             ]
@@ -1014,9 +1048,10 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(seconds: 300)
                         )
                     ],
+                    // 60–75 RC / 30–40 FB sheets 8×10 per litre; lower end stored.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.5),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.8)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.1),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5)
                     ]
                 ),
                 // "Kentmere Paper Photochemicals" (rev. F26B, June 2026) prints the 1+4
@@ -1035,9 +1070,10 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(seconds: 180)
                         )
                     ],
+                    // 75–100 RC / 30–50 FB sheets 8×10 per litre; lower end stored.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4.5),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.1)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.9),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5)
                     ]
                 )
             ]
@@ -1270,7 +1306,9 @@ enum ChemicalCatalog {
         // ADOX Neutol Liquid NE (formerly Adotol Liquid NE), times and capacity as ADOX
         // states them for the current product (adox.de / fotoimpex.com product text).
         // The older ADOX sheet (12 Sep 2013) and the Agfa handbook it links name the
-        // economy dilution 1+11 instead of 1+15, with the same times.
+        // economy dilution 1+11 instead of 1+15, with the same times. Re-checked on
+        // 2027-01-01: adox.de still says "to be diluted between 1+7 and 1+15" for both
+        // NE and WA, and the 2013 sheet it links is no longer online – 1+15 stays.
         Chemical(
             id: "adox-neutol-ne",
             manufacturer: "ADOX",
@@ -1476,7 +1514,8 @@ enum ChemicalCatalog {
             ]
         ),
         // ADOX Adotol Konstant (powder, not diluted further), adox.de product page:
-        // develop photo paper for about 2–4 minutes at 20 °C, up to 4 m² per litre.
+        // develop photo paper for about 2–4 minutes at 20 °C, up to 4 m² per litre
+        // (the only figure printed, so there is no lower end to store).
         // The page gives one time for all papers, so RC and FB share it.
         Chemical(
             id: "adox-adotol-konstant",

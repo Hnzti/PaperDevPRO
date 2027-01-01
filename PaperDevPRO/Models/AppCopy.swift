@@ -251,6 +251,13 @@ struct AppCopy {
     var processTransferToRinse: String { t("processTransferToRinse") }
     var rowWashAfterWashAid: String { t("rowWashAfterWashAid") }
     var washAidRinseNote: String { t("washAidRinseNote") }
+    var phaseBleach: String { t("phaseBleach") }
+    var processTransferToBleach: String { t("processTransferToBleach") }
+    var processWashAfterBleach: String { t("processWashAfterBleach") }
+    var pickBleachTime: String { t("pickBleachTime") }
+    var rowBleachBath: String { t("rowBleachBath") }
+    var rowToningBath: String { t("rowToningBath") }
+    var twoBathMixNote: String { t("twoBathMixNote") }
     var pickTonerDilution: String { t("pickTonerDilution") }
     var pickTonerVolume: String { t("pickTonerVolume") }
     var pickToningBathTemperature: String { t("pickToningBathTemperature") }
@@ -361,11 +368,13 @@ struct AppCopy {
         switch phase {
         case .developer: return t("phaseDeveloper")
         case .transferToStopBath, .transferToFixer, .transferToWash, .transferToToning,
-             .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid:
+             .transferToWashAfterToning, .transferToStabilizer, .transferToRinse, .transferToWashAid,
+             .transferToBleach, .transferToWashAfterBleach:
             return t("phaseTransfer")
         case .stopBath: return t("phaseStopBath")
         case .fixer: return t("phaseFixer")
-        case .wash, .washAfterToning: return t("phaseWash")
+        case .wash, .washAfterToning, .washAfterBleach: return t("phaseWash")
+        case .bleach: return t("phaseBleach")
         case .toning: return t("phaseToning")
         case .stabilizing: return t("phaseStabilizing")
         case .rinse: return t("phaseRinse")

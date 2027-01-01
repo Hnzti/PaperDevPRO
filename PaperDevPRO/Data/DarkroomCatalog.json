@@ -132,7 +132,7 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 60
               }
             },
             {
@@ -705,6 +705,15 @@
                 "maximum" : 90,
                 "minimum" : 90
               }
+            },
+            {
+              "isEstimated" : false,
+              "paperID" : "foma-fomatone-mg-classic",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 90,
+                "minimum" : 90
+              }
             }
           ]
         }
@@ -749,6 +758,15 @@
                 "maximum" : 180,
                 "minimum" : 180
               }
+            },
+            {
+              "isEstimated" : false,
+              "paperID" : "foma-fomatone-mg-classic",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 180,
+                "minimum" : 180
+              }
             }
           ]
         }
@@ -761,6 +779,44 @@
     {
       "dilutions" : [
         {
+          "bleach" : {
+            "timeRules" : [
+              {
+                "isEstimated" : false,
+                "paperType" : "RC",
+                "temperatureCelsius" : 25,
+                "timeRange" : {
+                  "maximum" : 180,
+                  "minimum" : 120
+                }
+              },
+              {
+                "isEstimated" : false,
+                "paperType" : "FB",
+                "temperatureCelsius" : 25,
+                "timeRange" : {
+                  "maximum" : 180,
+                  "minimum" : 120
+                }
+              }
+            ],
+            "washRules" : [
+              {
+                "paperType" : "RC",
+                "timeRange" : {
+                  "maximum" : 180,
+                  "minimum" : 180
+                }
+              },
+              {
+                "paperType" : "FB",
+                "timeRange" : {
+                  "maximum" : 1800,
+                  "minimum" : 1200
+                }
+              }
+            ]
+          },
           "capacityRules" : [
             {
               "paperType" : "FB",
@@ -776,24 +832,7 @@
           ],
           "ratio" : "1+9",
           "timeRules" : [
-            {
-              "isEstimated" : false,
-              "paperType" : "RC",
-              "temperatureCelsius" : 25,
-              "timeRange" : {
-                "maximum" : 180,
-                "minimum" : 120
-              }
-            },
-            {
-              "isEstimated" : false,
-              "paperType" : "FB",
-              "temperatureCelsius" : 25,
-              "timeRange" : {
-                "maximum" : 180,
-                "minimum" : 120
-              }
-            }
+
           ]
         }
       ],
@@ -840,7 +879,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -849,7 +889,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -858,7 +899,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 120,
-                "minimum" : 120
+                "minimum" : 60,
+                "preferred" : 60
               }
             }
           ]
@@ -899,7 +941,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 300,
-                "minimum" : 120
+                "minimum" : 120,
+                "preferred" : 180
               }
             },
             {
@@ -908,7 +951,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 300,
-                "minimum" : 120
+                "minimum" : 120,
+                "preferred" : 180
               }
             },
             {
@@ -917,7 +961,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 180
+                "minimum" : 90,
+                "preferred" : 90
               }
             }
           ]
@@ -966,7 +1011,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -975,7 +1021,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -984,7 +1031,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 240,
-                "minimum" : 240
+                "minimum" : 120,
+                "preferred" : 120
               }
             }
           ]
@@ -1033,7 +1081,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -1042,7 +1091,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 240,
-                "minimum" : 240
+                "minimum" : 120,
+                "preferred" : 120
               }
             }
           ]
@@ -1077,7 +1127,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 180,
-                "minimum" : 90
+                "minimum" : 90,
+                "preferred" : 120
               }
             },
             {
@@ -1086,7 +1137,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 300,
-                "minimum" : 150
+                "minimum" : 150,
+                "preferred" : 180
               }
             },
             {
@@ -1480,11 +1532,11 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 6.4
+              "squareMetersPerLiter" : 5.2
             },
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 4.5
+              "squareMetersPerLiter" : 3.9
             }
           ],
           "postToningWashRules" : [
@@ -1568,11 +1620,11 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 3.5
+              "squareMetersPerLiter" : 3.1
             },
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 1.8
+              "squareMetersPerLiter" : 1.5
             }
           ],
           "postToningWashRules" : [
@@ -1604,11 +1656,11 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 4.5
+              "squareMetersPerLiter" : 3.9
             },
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 2.1
+              "squareMetersPerLiter" : 1.5
             }
           ],
           "postToningWashRules" : [
