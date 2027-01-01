@@ -24,3 +24,6 @@ DerivedData/
 fastlane/report.xml
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Manufacturer datasheets – local reference copies, not redistributed
+Datasheets/
