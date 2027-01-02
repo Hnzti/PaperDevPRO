@@ -139,6 +139,36 @@ final class CatalogSweepTests: XCTestCase {
 
     /// Whatever is offered for a paper must come with a dilution that is offered too,
     /// otherwise the chemistry picker would lead to an empty dilution picker.
+    /// The developer list shows a seal or a warning triangle next to each developer.
+    /// A developer of another brand than the paper may be offered, but only with the
+    /// triangle; one whose datasheet lists single papers is offered for those alone.
+    func testDevelopersOfAnotherBrandAreOfferedOnlyWithoutTheSeal() {
+        var problems: [String] = []
+
+        for developer in DarkroomCatalog.developers {
+            let rules = developer.dilutions.flatMap(\.timeRules)
+            let listedPaperIDs = Set(rules.compactMap(\.paperID))
+            let hasGeneralTime = rules.contains { $0.paperID == nil }
+
+            for paper in papers {
+                let sameBrand = DarkroomBrandFamily.sharesDocumentation(
+                    developer.manufacturer,
+                    paper.manufacturer
+                )
+                let isListed = listedPaperIDs.contains(paper.id)
+
+                if !sameBrand, !isListed, developer.isDocumented(for: paper) {
+                    problems.append("\(developer.id) carries the seal on \(paper.id)")
+                }
+                if !hasGeneralTime, developer.isApplicable(for: paper) != isListed {
+                    problems.append("\(developer.id) is offered wrongly for \(paper.id)")
+                }
+            }
+        }
+
+        assertNoProblems(problems)
+    }
+
     func testEveryOfferedChemicalHasAnOfferedDilution() {
         var problems: [String] = []
 

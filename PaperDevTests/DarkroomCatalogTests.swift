@@ -33,6 +33,32 @@ final class DarkroomCatalogTests: XCTestCase {
         }
     }
 
+    /// Foma prints no sizes in its paper sheets. Besides the metric range, its papers
+    /// carry the inch cuts Foma sells (8x10, 11x14 and 12x16 in); Fomaspeed PAN and
+    /// Fomapastel MG keep the lists printed for them.
+    func testFomaPapersOfferTheInchCutsNextToTheMetricRange() throws {
+        let eightByTen = "2030x2540", elevenByFourteen = "2790x3560", twelveBySixteen = "3050x4060"
+        let unchanged = ["foma-fomaspeed-pan": 4, "foma-fomapastel-mg": 3]
+
+        for paper in DarkroomCatalog.papers where paper.manufacturer == "Foma" {
+            let ids = paper.availableSizes.map(\.id)
+
+            if let count = unchanged[paper.id] {
+                XCTAssertEqual(ids.count, count, paper.id)
+                continue
+            }
+
+            for id in [eightByTen, elevenByFourteen, twelveBySixteen] {
+                XCTAssertTrue(ids.contains(id), "\(paper.id) is missing \(id)")
+            }
+            XCTAssertEqual(ids.count, paper.id == "foma-retrobrom-sp" ? 9 : 11, paper.id)
+
+            // Smallest first, so the picker reads in order and the default is the smallest.
+            let areas = paper.availableSizes.map(\.areaSquareMeters)
+            XCTAssertEqual(areas, areas.sorted(), paper.id)
+        }
+    }
+
     /// ILFORD "Product Availability List" (March 2024): every paper has its own range of
     /// stock sheet sizes. Metric cuts are 17.8x24 and 24x30.5 cm, not 18x24 and 24x30.
     func testIlfordSheetSizesFollowTheAvailabilityList() throws {

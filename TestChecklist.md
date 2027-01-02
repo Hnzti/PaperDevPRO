@@ -81,6 +81,7 @@ Před začátkem:
 | 5.5 | obě | Z výchozího nastavení (papír i vývojka Foma) vybrat Ilford MULTIGRADE RC Deluxe | ☐ Papír zkoušky se změní na stejný, vývojka se přepne na ilfordskou s pečetí |
 | 5.5b | obě | Mít ručně zvolenou vývojku cizí značky (bez pečeti) a změnit papír | ☐ Vývojka zůstane, jak jste ji zvolili |
 | 5.6 | obě | Otevřít **Rozměr** | ☐ Nabídka odpovídá papíru (RC Deluxe má 18 rozměrů) |
+| 5.6b | obě | Otevřít **Rozměr** u papíru Foma (např. Fomabrom Variant) | ☐ 11 rozměrů od 9 x 13 po 50 x 60 cm, mezi nimi 20,3 x 25,4, 27,9 x 35,6 a 30,5 x 40,6 cm; Retrobrom jich má 9 |
 | 5.7 | obě | Zvolit **Vlastní**, nastavit 13 × 18 cm, **BUDIŽ** | ☐ Rozměr se zobrazí v řádku; kolečka jdou po celých cm od 1 do 100 |
 | 5.8 | obě | S vlastním rozměrem změnit papír | ☐ Vlastní rozměr zůstane |
 | 5.9 | obě | Se standardním rozměrem přejít na papír, který ho nemá | ☐ Nastaví se první rozměr nového papíru |
@@ -98,8 +99,9 @@ Projít stejně pro všechny tři lázně.
 | 6.3 | obě | **Objem** nastavit na 1 l při ředění 1+9 | ☐ Chemikálie 100 ml, Voda 900 ml |
 | 6.4 | obě | Objem stáhnout na minimum | ☐ Nejde pod 10 ml; kolečka jdou do 20 l a po 10 ml |
 | 6.5 | obě | Změnit **Teplotu** | ☐ Čas se přepočítá; u času z datasheetu je pečeť, u přepočteného trojúhelník |
-| 6.6 | obě | Zvolit vývojku jiné značky než papír | ☐ Dá se vybrat, čas má trojúhelník místo pečeti |
-| 6.7 | obě | Dole na stránce | ☐ Legenda vysvětluje pečeť (přesný čas) a trojúhelník (interpolovaný) |
+| 6.6 | obě | Zvolit vývojku jiné značky než papír | ☐ V seznamu má trojúhelník (vývojka značky papíru pečeť); dá se vybrat, čas má trojúhelník místo pečeti |
+| 6.6b | obě | S papírem Ilford otevřít seznam vývojek | ☐ Značka Foma ve filtru není: její vývojky mají časy jen pro papíry Foma a objeví se až s nimi |
+| 6.7 | obě | Dole na stránce | ☐ Legenda vysvětluje pečeť (přesný čas) a trojúhelník (přepočtený čas nebo vývojka jiné značky než papír) |
 | 6.8 | obě | Namátkou 5 kombinací papír + vývojka + ředění + teplota porovnat s datasheetem | ☐ Časy sedí s datasheetem |
 | 6.9 | obě | Změnit čas přendání u vývojky se zapnutým **SYNC** | ☐ Změní se i ostatní přendání se zapnutým SYNC |
 | 6.10 | obě | Vypnout SYNC u ustalovače, změnit jeho přendání | ☐ Změní se jen ono; změna jiného přendání ho nepřepíše |

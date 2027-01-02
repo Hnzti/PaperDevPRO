@@ -17,6 +17,19 @@ enum CatalogSheetSizes {
         PaperSize(widthCentimeters: width, heightCentimeters: height)
     }
 
+    /// Foma's paper sheets print no sizes ("all usual formats"). The metric cuts are
+    /// the range Foma sells; 20.3x25.4 (8x10 in), 27.9x35.6 (11x14 in) and 30.5x40.6 cm
+    /// (12x16 in) were added on 2027-01-02 from the Foma sheets stocked by befoto.cz,
+    /// a shop listing and not a manufacturer's document. They are written in
+    /// centimetres, the way the Fomaspeed PAN sheet prints its inch cuts.
+    static let foma: [PaperSize] = [
+        cm(9, 13), cm(10, 15), cm(13, 18), cm(18, 24), cm(20.3, 25.4), cm(24, 30),
+        cm(27.9, 35.6), cm(30, 40), cm(30.5, 40.6), cm(40, 50), cm(50, 60)
+    ]
+
+    /// Retrobrom is not sold in the two smallest cuts.
+    static let fomaRetrobrom: [PaperSize] = foma.filter { $0.widthCentimeters >= 13 }
+
     /// MULTIGRADE FB Classic, FB Cooltone, FB Warmtone and ART 300 share one range.
     static let ilfordFiberBase: [PaperSize] = [
         inch(5, 7), cm(17.8, 24), inch(8, 10), cm(24, 30.5),
@@ -66,16 +79,7 @@ enum PaperCatalog {
             manufacturer: "Foma",
             name: "Fomabrom Variant",
             type: .fiberBased,
-            availableSizes: [
-                PaperSize(widthCentimeters: 9, heightCentimeters: 13),
-                PaperSize(widthCentimeters: 10, heightCentimeters: 15),
-                PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-                PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-                PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-                PaperSize(widthCentimeters: 30, heightCentimeters: 40),
-                PaperSize(widthCentimeters: 40, heightCentimeters: 50),
-                PaperSize(widthCentimeters: 50, heightCentimeters: 60)
-            ],
+            availableSizes: CatalogSheetSizes.foma,
             // List FOMA 04/25: česká verze tiskne nad 12 °C 35 min, anglická 30 min;
             // pod 12 °C obě 45 min. Uložen je delší (český) údaj.
             washRules: [
@@ -88,16 +92,7 @@ enum PaperCatalog {
             manufacturer: "Foma",
             name: "Fomaspeed Variant",
             type: .resinCoated,
-            availableSizes: [
-                PaperSize(widthCentimeters: 9, heightCentimeters: 13),
-                PaperSize(widthCentimeters: 10, heightCentimeters: 15),
-                PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-                PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-                PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-                PaperSize(widthCentimeters: 30, heightCentimeters: 40),
-                PaperSize(widthCentimeters: 40, heightCentimeters: 50),
-                PaperSize(widthCentimeters: 50, heightCentimeters: 60)
-            ],
+            availableSizes: CatalogSheetSizes.foma,
             washRules: [
                 WashRule(maximumTemperatureCelsius: 12, duration: 4 * 60),
                 WashRule(minimumTemperatureCelsius: 12, duration: 2 * 60)
@@ -108,16 +103,7 @@ enum PaperCatalog {
             manufacturer: "Foma",
             name: "Fomaspeed",
             type: .resinCoated,
-            availableSizes: [
-                PaperSize(widthCentimeters: 9, heightCentimeters: 13),
-                PaperSize(widthCentimeters: 10, heightCentimeters: 15),
-                PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-                PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-                PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-                PaperSize(widthCentimeters: 30, heightCentimeters: 40),
-                PaperSize(widthCentimeters: 40, heightCentimeters: 50),
-                PaperSize(widthCentimeters: 50, heightCentimeters: 60)
-            ],
+            availableSizes: CatalogSheetSizes.foma,
             washRules: [
                 WashRule(maximumTemperatureCelsius: 12, duration: 4 * 60),
                 WashRule(minimumTemperatureCelsius: 12, duration: 2 * 60)
@@ -147,16 +133,7 @@ enum PaperCatalog {
             manufacturer: "Foma",
             name: "Fomabrom",
             type: .fiberBased,
-            availableSizes: [
-                PaperSize(widthCentimeters: 9, heightCentimeters: 13),
-                PaperSize(widthCentimeters: 10, heightCentimeters: 15),
-                PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-                PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-                PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-                PaperSize(widthCentimeters: 30, heightCentimeters: 40),
-                PaperSize(widthCentimeters: 40, heightCentimeters: 50),
-                PaperSize(widthCentimeters: 50, heightCentimeters: 60)
-            ],
+            availableSizes: CatalogSheetSizes.foma,
             washRules: [
                 WashRule(maximumTemperatureCelsius: 12, duration: 45 * 60),
                 WashRule(minimumTemperatureCelsius: 12, duration: 30 * 60)
@@ -167,16 +144,7 @@ enum PaperCatalog {
             manufacturer: "Foma",
             name: "Fomabrom N chamois",
             type: .fiberBased,
-            availableSizes: [
-                PaperSize(widthCentimeters: 9, heightCentimeters: 13),
-                PaperSize(widthCentimeters: 10, heightCentimeters: 15),
-                PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-                PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-                PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-                PaperSize(widthCentimeters: 30, heightCentimeters: 40),
-                PaperSize(widthCentimeters: 40, heightCentimeters: 50),
-                PaperSize(widthCentimeters: 50, heightCentimeters: 60)
-            ],
+            availableSizes: CatalogSheetSizes.foma,
             washRules: [
                 WashRule(maximumTemperatureCelsius: 12, duration: 45 * 60),
                 WashRule(minimumTemperatureCelsius: 12, duration: 30 * 60)
@@ -187,16 +155,7 @@ enum PaperCatalog {
             manufacturer: "Foma",
             name: "Fomatone MG Classic",
             type: .fiberBased,
-            availableSizes: [
-                PaperSize(widthCentimeters: 9, heightCentimeters: 13),
-                PaperSize(widthCentimeters: 10, heightCentimeters: 15),
-                PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-                PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-                PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-                PaperSize(widthCentimeters: 30, heightCentimeters: 40),
-                PaperSize(widthCentimeters: 40, heightCentimeters: 50),
-                PaperSize(widthCentimeters: 50, heightCentimeters: 60)
-            ],
+            availableSizes: CatalogSheetSizes.foma,
             washRules: [
                 WashRule(maximumTemperatureCelsius: 12, duration: 45 * 60),
                 WashRule(minimumTemperatureCelsius: 12, duration: 30 * 60)
@@ -207,14 +166,7 @@ enum PaperCatalog {
             manufacturer: "Foma",
             name: "Retrobrom Sp",
             type: .fiberBased,
-            availableSizes: [
-                PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-                PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-                PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-                PaperSize(widthCentimeters: 30, heightCentimeters: 40),
-                PaperSize(widthCentimeters: 40, heightCentimeters: 50),
-                PaperSize(widthCentimeters: 50, heightCentimeters: 60)
-            ],
+            availableSizes: CatalogSheetSizes.fomaRetrobrom,
             washRules: [
                 WashRule(maximumTemperatureCelsius: 12, duration: 45 * 60),
                 WashRule(minimumTemperatureCelsius: 12, duration: 30 * 60)
