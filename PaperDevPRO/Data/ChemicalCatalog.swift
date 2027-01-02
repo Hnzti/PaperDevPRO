@@ -207,10 +207,13 @@ enum ChemicalCatalog {
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 60, maximum: 90)
                         ),
+                        // FOMA GD-L sheet (04/25, CZ and EN): Fomatone MG Classic 1–3 min.
+                        // The developers sheet (04/23) still prints 90–180 s; the newer
+                        // sheet of the developer itself is followed, as for Fomatol LQN.
                         ProcessingTimeRule(
                             paperID: "foma-fomatone-mg-classic",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 180)
+                            timeRange: TimeRange(minimum: 60, maximum: 180)
                         ),
                         ProcessingTimeRule(
                             paperID: "foma-retrobrom-sp",
@@ -247,7 +250,7 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(minimum: 30, maximum: 48)
                         )
                     ]
-                    // Vydatnost list FOMA GD-L (02/22) uvádí jen pro ředění 1+2, pro 1+3
+                    // Vydatnost list FOMA GD-L (04/25) uvádí jen pro ředění 1+2, pro 1+3
                     // žádnou – proto tu není.
                 )
             ]
@@ -341,9 +344,19 @@ enum ChemicalCatalog {
                     ],
                     // „Vývojky pro zpracování černobílých fotopapírů“ (FOMA 04/23): jedno
                     // balení (1 l neředěného roztoku) zpracuje 1,5 m² papíru Fomatone MG
-                    // Classic nebo Retrobrom Sp. Pro RC papíry list vydatnost neuvádí.
+                    // Classic nebo Retrobrom Sp. Pro jiné papíry (Fomabrom, Fomaspeed)
+                    // list vydatnost neuvádí, proto pravidla platí jen pro tyto dva.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5)
+                        ChemicalCapacityRule(
+                            paperID: "foma-fomatone-mg-classic",
+                            paperType: .fiberBased,
+                            squareMetersPerLiter: 1.5
+                        ),
+                        ChemicalCapacityRule(
+                            paperID: "foma-retrobrom-sp",
+                            paperType: .fiberBased,
+                            squareMetersPerLiter: 1.5
+                        )
                     ]
                 ),
                 ChemicalDilution(
@@ -360,9 +373,19 @@ enum ChemicalCatalog {
                             timeRange: TimeRange(minimum: 300, maximum: 420)
                         )
                     ],
-                    // 1 l neředěného roztoku dá 2 l lázně 1+1: 1,5 m² / 2 = 0,75 m² na litr.
+                    // List udává vydatnost na balení, ne na litr lázně: 1 l neředěného
+                    // roztoku dá 2 l lázně 1+1, tedy 1,5 m² / 2 = 0,75 m² na litr.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 0.75)
+                        ChemicalCapacityRule(
+                            paperID: "foma-fomatone-mg-classic",
+                            paperType: .fiberBased,
+                            squareMetersPerLiter: 0.75
+                        ),
+                        ChemicalCapacityRule(
+                            paperID: "foma-retrobrom-sp",
+                            paperType: .fiberBased,
+                            squareMetersPerLiter: 0.75
+                        )
                     ]
                 ),
                 ChemicalDilution(
@@ -381,7 +404,16 @@ enum ChemicalCatalog {
                     ],
                     // 1 l neředěného roztoku dá 4 l lázně 1+3: 1,5 m² / 4 = 0,375 m² na litr.
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 0.375)
+                        ChemicalCapacityRule(
+                            paperID: "foma-fomatone-mg-classic",
+                            paperType: .fiberBased,
+                            squareMetersPerLiter: 0.375
+                        ),
+                        ChemicalCapacityRule(
+                            paperID: "foma-retrobrom-sp",
+                            paperType: .fiberBased,
+                            squareMetersPerLiter: 0.375
+                        )
                     ]
                 )
             ]
@@ -571,8 +603,10 @@ enum ChemicalCatalog {
                         // MULTIGRADE RC COOLTONE. The current sheet ("MULTIGRADE RC PAPERS",
                         // Oct 2020) says all MULTIGRADE RC papers are processed the same way
                         // – that time is the default. The paper's own older sheet (June
-                        // 2010) gives about double "to obtain the coolest image colour" –
-                        // that is the upper end of the range. Same for the other developers.
+                        // 2010) gives longer times "to obtain the coolest image colour" –
+                        // that is the upper end of the range. Same for the other developers
+                        // (2:00 and 3:00 for MULTIGRADE, 3:00 for PQ UNIVERSAL, 3:00–4:00
+                        // for BROMOPHEN).
                         ProcessingTimeRule(
                             paperID: "ilford-multigrade-rc-cooltone",
                             temperatureCelsius: 20,
@@ -651,10 +685,12 @@ enum ChemicalCatalog {
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 90, maximum: 180, recommended: 120)
                         ),
+                        // MULTIGRADE RC COOLTONE sheet (June 2010) prints 3:00 for PQ
+                        // UNIVERSAL 1+9, not the full double of the normal 2:00.
                         ProcessingTimeRule(
                             paperID: "ilford-multigrade-rc-cooltone",
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 120, maximum: 240, recommended: 120)
+                            timeRange: TimeRange(minimum: 120, maximum: 180, recommended: 120)
                         )
                     ],
                     capacityRules: [
@@ -1303,144 +1339,195 @@ enum ChemicalCatalog {
                 )
             ]
         ),
-        // ADOX Neutol Liquid NE (formerly Adotol Liquid NE), times and capacity as ADOX
-        // states them for the current product (adox.de / fotoimpex.com product text).
-        // The older ADOX sheet (12 Sep 2013) and the Agfa handbook it links name the
-        // economy dilution 1+11 instead of 1+15, with the same times. Re-checked on
-        // 2027-01-01: adox.de still says "to be diluted between 1+7 and 1+15" for both
-        // NE and WA, and the 2013 sheet it links is no longer online – 1+15 stays.
+        // ADOX Neutol Liquid NE (formerly Adotol Liquid NE). ADOX technical description
+        // "NEUTOL LIQUID NE" (5 March 2019, linked from the German adox.de page as
+        // "TA NEUTOL NE"): tray times for the normal dilution 1+7 and the economy
+        // dilution 1+11, each ± 10 s, at 20 / 25 / 30 °C. The sheet prints the capacity
+        // for PE/RC paper only; for baryta it says "depends on the liquid absorbed",
+        // so the RC figure is used for both, as for the other ADOX developers.
+        // The product texts (adox.de "1+7 to 1+15", fotoimpex) name the economy
+        // dilution 1+15 with the same times; the maker's own sheet and the Agfa
+        // handbook it derives from both say 1+11, and that is followed.
         Chemical(
             id: "adox-neutol-ne",
             manufacturer: "ADOX",
             name: "Neutol NE",
             role: .developer,
             dilutions: [
-                // 120 sheets 18x24 cm per litre = 5.2 m². Fiber papers with a high silver
-                // content need 120–180 s at 20 °C; the sheet does not say which papers.
+                // Normal dilution: PE 60 / 45 / 30 s, baryta 90 / 60 / 45 s at 20 / 25 /
+                // 30 °C, each ± 10 s. 117 sheets 17.8x24 cm per litre = ca. 5 m².
                 ChemicalDilution(
                     ratio: "1+7",
                     timeRules: [
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
                         ),
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 45, maximum: 45)
+                            timeRange: TimeRange(minimum: 35, maximum: 55)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 20, maximum: 40)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 35, maximum: 55)
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.2),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5.2)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5.0)
                     ]
                 ),
-                // 90 sheets 18x24 cm per litre = 3.9 m².
+                // Economy dilution: PE 90 / 60 / 45 s, baryta 120 / 90 / 60 s, each
+                // ± 10 s. 94 sheets 17.8x24 cm per litre = ca. 4 m². Keeps one day.
                 ChemicalDilution(
-                    ratio: "1+15",
+                    ratio: "1+11",
                     timeRules: [
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
                         ),
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 35, maximum: 55)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                            timeRange: TimeRange(minimum: 110, maximum: 130)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.9),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 3.9)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 4.0)
                     ]
                 )
             ]
         ),
-        // ADOX Neutol Liquid WA (formerly Adotol Liquid WA), warm-tone; times as ADOX
-        // states them for the current product (fotoimpex.com product text).
+        // ADOX Neutol Liquid WA (formerly Adotol Liquid WA), warm-tone. ADOX technical
+        // description "ADOTOL LIQUID WA" (3 Feb 2014): the same table as Neutol NE –
+        // 1+7 and 1+11, ± 10 s, 20 / 25 / 30 °C, capacity for PE/RC paper only. The
+        // sheet requires a stop bath before fixing, especially with baryta papers.
         Chemical(
             id: "adox-neutol-wa",
             manufacturer: "ADOX",
             name: "Neutol WA",
             role: .developer,
             dilutions: [
-                // 120 sheets 18x24 cm per litre = 5.2 m². Fiber papers with a high silver
-                // content need 120–180 s at 20 °C; the sheet does not say which papers.
+                // Normal dilution: PE 60 / 45 / 30 s, baryta 90 / 60 / 45 s at 20 / 25 /
+                // 30 °C, each ± 10 s. 117 sheets 17.8x24 cm per litre = ca. 5 m².
                 ChemicalDilution(
                     ratio: "1+7",
                     timeRules: [
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
                         ),
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 45, maximum: 45)
+                            timeRange: TimeRange(minimum: 35, maximum: 55)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 20, maximum: 40)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 35, maximum: 55)
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.2),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5.2)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 5.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 5.0)
                     ]
                 ),
-                // No capacity is stated for this dilution.
+                // Economy dilution: PE 90 / 60 / 45 s, baryta 120 / 90 / 60 s, each
+                // ± 10 s. 94 sheets 17.8x24 cm per litre = ca. 4 m². Keeps one day.
                 ChemicalDilution(
-                    ratio: "1+15",
+                    ratio: "1+11",
                     timeRules: [
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
                         ),
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 35, maximum: 55)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 120, maximum: 120)
+                            timeRange: TimeRange(minimum: 110, maximum: 130)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 25,
-                            timeRange: TimeRange(minimum: 90, maximum: 90)
+                            timeRange: TimeRange(minimum: 80, maximum: 100)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 30,
+                            timeRange: TimeRange(minimum: 50, maximum: 70)
                         )
+                    ],
+                    capacityRules: [
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 4.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 4.0)
                     ]
                 )
             ]
@@ -1544,10 +1631,11 @@ enum ChemicalCatalog {
                 )
             ]
         ),
-        // ADOX Adofix Plus, adox.de product page: dilution 1+4 to 1+9, "fixing time for
-        // papers: 1 minute", 1.4–2 m² of paper per litre of working solution at 1+9.
-        // The minute is printed without a dilution, so it is taken as documented only
-        // for the strongest one (1+4), where no capacity is stated.
+        // ADOX Adofix Plus, adox.de product pages. The German page prints the paper
+        // times per dilution: "Fixierzeiten PE-Papier 1+4: 30 sec." and "Baryt-Papier
+        // 1+4: 60 sec." (the English page only says "fixing time for papers: 1 minute").
+        // Capacity: 1.4–2 m² of paper per litre of working solution at 1+9 (English
+        // page); none is stated for 1+4.
         Chemical(
             id: "adox-adofix-plus",
             manufacturer: "ADOX",
@@ -1560,7 +1648,7 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 60, maximum: 60)
+                            timeRange: TimeRange(minimum: 30, maximum: 30)
                         ),
                         ProcessingTimeRule(
                             paperType: .fiberBased,
@@ -1569,8 +1657,12 @@ enum ChemicalCatalog {
                         )
                     ]
                 ),
-                // Estimated: the 1 minute is not tied to a dilution. Capacity is the lower
-                // end of the 1.4–2 m² the page states for 1+9.
+                // Estimated: no page prints a time for 1+9. The German page gives 1+7 as
+                // "PE-Papier 1+7: 50 sec." and a second line, also labelled PE, with
+                // 120 sec. – by its position the fiber-base time. A weaker bath cannot
+                // fix faster, so 1+9 takes at least those times: 1 min for RC (the
+                // English page's minute) and 2 min for fiber-base paper. Capacity is
+                // the lower end of the 1.4–2 m² the page states for 1+9.
                 ChemicalDilution(
                     ratio: "1+9",
                     timeRules: [
@@ -1583,7 +1675,7 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 60, maximum: 60),
+                            timeRange: TimeRange(minimum: 120, maximum: 120),
                             isEstimated: true
                         )
                     ],
@@ -1596,7 +1688,11 @@ enum ChemicalCatalog {
         ),
         // ADOX Adostab (adox.de product page): image-silver stabiliser with wetting agent,
         // used as the last bath after a thorough wash and not washed out. Dilution 1+20
-        // to 1+40, 120 seconds, 2 m² per litre. No temperature is named (listed at 20 °C).
+        // to 1+40, 120 seconds, "2 sqm per liter of working solution (= ... per bottle
+        // of 1000ml ... 40 sqm of prints)". A litre of concentrate gives 21 L at 1+20
+        // (40 m² / 21 L = 1.9, the printed 2 m²) but 41 L at 1+40, where the same
+        // 40 m² per bottle is 1.0 m² per litre – the lower reading is stored there.
+        // No temperature is named (listed at 20 °C).
         Chemical(
             id: "adox-adostab",
             manufacturer: "ADOX",
@@ -1637,8 +1733,8 @@ enum ChemicalCatalog {
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.0),
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 1.0),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.0)
                     ]
                 )
             ]
