@@ -43,7 +43,9 @@ final class PresetStore: ObservableObject {
     private let backupKey = "developmentPresets.unreadableBackup"
     private let defaults: UserDefaults
 
-    private init(defaults: UserDefaults = .standard) {
+    /// The app uses `shared`. Tests pass their own `UserDefaults` suite so they never
+    /// read or write the user's real data.
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
         guard let data = defaults.data(forKey: userDefaultsKey) else {

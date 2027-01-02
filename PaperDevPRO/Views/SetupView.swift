@@ -730,7 +730,10 @@ struct SetupView: View {
                     selectionButton(
                         title: developer.displayName,
                         subtitle: developer.dilutions.map(\.ratio).joined(separator: ", "),
-                        isSelected: developer.id == selectedDeveloper.id
+                        isSelected: developer.id == selectedDeveloper.id,
+                        // Seal for a developer whose datasheet covers this paper,
+                        // warning triangle for one of another brand.
+                        isDocumented: developer.isDocumented(for: selectedPaper)
                     ) {
                         selectedDeveloper = developer
                         selectedDeveloperDilution = developer.preferredDilution(for: selectedPaper)
