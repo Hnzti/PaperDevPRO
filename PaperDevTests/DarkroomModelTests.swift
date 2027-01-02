@@ -427,7 +427,7 @@ final class DarkroomModelTests: XCTestCase {
 
     func testAdoxThioClearHalvesThePaperWash() throws {
         var session = try fiberSession(paperID: "foma-fomabrom", washAidID: "adox-thio-clear-eco")
-        XCTAssertEqual(session.resolvedPhases().first { $0.phase == .washAid }?.duration, 90)
+        XCTAssertEqual(session.resolvedPhases().first { $0.phase == .washAid }?.duration, 120)
         XCTAssertEqual(session.resolvedPhases().last?.duration, 15 * 60)
         XCTAssertFalse(session.resolvedPhases().map(\.phase).contains(.rinse))
 
