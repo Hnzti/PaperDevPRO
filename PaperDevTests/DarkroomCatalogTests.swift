@@ -33,6 +33,51 @@ final class DarkroomCatalogTests: XCTestCase {
         }
     }
 
+    /// ILFORD "Product Availability List" (March 2024): every paper has its own range of
+    /// stock sheet sizes. Metric cuts are 17.8x24 and 24x30.5 cm, not 18x24 and 24x30.
+    func testIlfordSheetSizesFollowTheAvailabilityList() throws {
+        for paper in DarkroomCatalog.papers {
+            let identifiers = paper.availableSizes.map(\.id)
+            XCTAssertEqual(identifiers.count, Set(identifiers).count, paper.id)
+        }
+
+        // Identifiers are tenths of a millimetre, so the check does not depend on the
+        // locale's decimal separator: 5x7 in = 1270x1778, 17.8x24 cm = 1780x2400 …
+        func sizes(_ paperID: String) throws -> [String] {
+            try XCTUnwrap(DarkroomCatalog.paper(id: paperID)).availableSizes.map(\.id)
+        }
+        let fourByFive = "1016x1270", fiveBySeven = "1270x1778", eightByTen = "2032x2540"
+        let elevenByFourteen = "2794x3556", twelveBySixteen = "3048x4064"
+        let sixteenByTwenty = "4064x5080", twentyByTwentyFour = "5080x6096"
+        let metricSmall = "1780x2400", metricLarge = "2400x3050", a4 = "2100x2970"
+
+        XCTAssertEqual(
+            try sizes("ilford-harman-direct-positive-fb"),
+            [fourByFive, fiveBySeven, eightByTen, elevenByFourteen, sixteenByTwenty]
+        )
+        XCTAssertEqual(
+            try sizes("ilford-multigrade-rc-cooltone"),
+            [fiveBySeven, eightByTen, metricLarge, elevenByFourteen, twelveBySixteen]
+        )
+        let fiberBase = [
+            fiveBySeven, metricSmall, eightByTen, metricLarge,
+            elevenByFourteen, twelveBySixteen, sixteenByTwenty, twentyByTwentyFour
+        ]
+        for paperID in [
+            "ilford-multigrade-fb-classic", "ilford-multigrade-fb-cooltone",
+            "ilford-multigrade-fb-warmtone", "ilford-multigrade-art-300"
+        ] {
+            XCTAssertEqual(try sizes(paperID), fiberBase, paperID)
+        }
+        XCTAssertEqual(
+            try sizes("kentmere-vc-select"),
+            [fiveBySeven, metricSmall, eightByTen, a4, metricLarge, elevenByFourteen]
+        )
+        XCTAssertEqual(try sizes("ilford-multigrade-rc-deluxe").count, 18)
+        XCTAssertTrue(try sizes("ilford-multigrade-rc-deluxe").contains(twentyByTwentyFour))
+        XCTAssertFalse(try sizes("ilford-multigrade-rc-portfolio").contains(twentyByTwentyFour))
+    }
+
     func testEveryChemicalHasAtLeastOneDilution() {
         for chemical in DarkroomCatalog.chemicals {
             XCTAssertFalse(chemical.dilutions.isEmpty, chemical.id)
@@ -99,17 +144,18 @@ final class DarkroomCatalogTests: XCTestCase {
 
     /// The current sheet (MULTIGRADE RC PAPERS, Oct 2020) processes every RC paper the
     /// same way, so MULTIGRADE RC Cooltone starts from the normal time. Its own June
-    /// 2010 sheet gives about double for the coolest tone – the upper end of the range
-    /// – and the developers sheet halves the capacity for that case.
-    func testCooltoneStartsFromTheNormalTimeAndAllowsDouble() throws {
+    /// 2010 sheet prints a longer time for the coolest tone – the upper end of the
+    /// range: MULTIGRADE 1+9 2:00, 1+14 3:00, PQ UNIVERSAL 3:00, BROMOPHEN 3:00–4:00 –
+    /// and the developers sheet halves the capacity for that case.
+    func testCooltoneStartsFromTheNormalTimeAndAllowsTheCoolestToneTime() throws {
         let cooltone = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-rc-cooltone"))
         let deluxe = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-rc-deluxe"))
 
-        let baths: [(id: String, ratio: String)] = [
-            ("ilford-multigrade", "1+9"),
-            ("ilford-multigrade", "1+14"),
-            ("ilford-pq-universal", "1+9"),
-            ("ilford-bromophen", "1+3")
+        let baths: [(id: String, ratio: String, coolest: TimeInterval)] = [
+            ("ilford-multigrade", "1+9", 120),
+            ("ilford-multigrade", "1+14", 180),
+            ("ilford-pq-universal", "1+9", 180),
+            ("ilford-bromophen", "1+3", 240)
         ]
         for bath in baths {
             let chemical = try XCTUnwrap(DarkroomCatalog.chemical(id: bath.id))
@@ -120,7 +166,7 @@ final class DarkroomCatalogTests: XCTestCase {
 
             XCTAssertEqual(cool.recommended, normal.recommended, label)
             XCTAssertEqual(cool.minimum, normal.recommended, label)
-            XCTAssertEqual(cool.maximum, normal.recommended * 2, label)
+            XCTAssertEqual(cool.maximum, bath.coolest, label)
             XCTAssertTrue(
                 bathDilution.isDocumented(for: cooltone, temperatureCelsius: 20, chemical: chemical),
                 label
@@ -149,8 +195,9 @@ final class DarkroomCatalogTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(cooltoneRemaining), try XCTUnwrap(deluxeRemaining))
     }
 
-    /// Adofix Plus 1+9 borrows the one printed minute, so it must never claim the
-    /// datasheet seal even though it is still offered and still returns a usable time.
+    /// No ADOX page prints a time for Adofix Plus 1+9, so it must never claim the
+    /// datasheet seal even though it is still offered and still returns a usable time
+    /// (for fiber-base paper the 2 minutes the German page gives for 1+7).
     func testEstimatedRuleIsUsableButNotDocumented() throws {
         let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: "adox-adofix-plus"))
         let dilution = try XCTUnwrap(fixer.dilutions.first { $0.ratio == "1+9" })
@@ -164,7 +211,7 @@ final class DarkroomCatalogTests: XCTestCase {
                 temperatureCelsius: 20,
                 chemical: fixer
             ).recommended,
-            60
+            120
         )
         XCTAssertTrue(fixer.isApplicable(for: paper))
     }
@@ -230,7 +277,9 @@ final class DarkroomCatalogTests: XCTestCase {
     }
 
     /// ADOX sheets: Neutol Eco 1+4 is 50 ± 10 s (RC) and 90 ± 10 s (fiber) at 20 °C,
-    /// 30 / 70 ± 10 s at 25 °C; MCC Developer 1+6 is 75 / 110 ± 10 s at 20 °C. ADOX has
+    /// 30 / 70 ± 10 s at 25 °C; MCC Developer 1+6 is 75 / 110 ± 10 s at 20 °C; Neutol
+    /// NE and WA are 60 / 90 ± 10 s at 1+7 and 90 / 120 ± 10 s at the economy dilution
+    /// 1+11 (20 °C), with rows for 25 and 30 °C. ADOX has
     /// no paper here, so the times are offered for every paper but never sealed.
     func testAdoxDevelopersUseDatasheetTimesWithoutTheSeal() throws {
         let rcPaper = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomaspeed-variant"))
@@ -240,9 +289,12 @@ final class DarkroomCatalogTests: XCTestCase {
             ("adox-neutol-eco", "1+4", 20, 40...60, 80...100),
             ("adox-neutol-eco", "1+4", 25, 20...40, 60...80),
             ("adox-neutol-eco", "1+9", 20, 60...80, 90...110),
-            ("adox-neutol-ne", "1+7", 20, 60...60, 90...90),
-            ("adox-neutol-ne", "1+15", 25, 60...60, 90...90),
-            ("adox-neutol-wa", "1+7", 25, 45...45, 60...60),
+            ("adox-neutol-ne", "1+7", 20, 50...70, 80...100),
+            ("adox-neutol-ne", "1+11", 20, 80...100, 110...130),
+            ("adox-neutol-ne", "1+11", 25, 50...70, 80...100),
+            ("adox-neutol-ne", "1+7", 30, 20...40, 35...55),
+            ("adox-neutol-wa", "1+7", 25, 35...55, 50...70),
+            ("adox-neutol-wa", "1+11", 30, 35...55, 50...70),
             ("adox-mcc-developer", "1+4", 20, 40...60, 80...100),
             ("adox-mcc-developer", "1+6", 20, 65...85, 100...120),
             ("adox-adotol-konstant", "working solution", 20, 120...240, 120...240)
@@ -269,20 +321,33 @@ final class DarkroomCatalogTests: XCTestCase {
         }
     }
 
-    /// ADOX states "fixing time for papers: 1 minute" for Adofix Plus without naming a
-    /// dilution, so only the strongest one (1+4) may carry the seal.
+    /// ADOX prints paper times for Adofix Plus at 1+4 only (German page: PE 30 s,
+    /// baryta 60 s), so only that dilution may carry the seal. 1+9 is an estimate:
+    /// 1 min for RC and 2 min for fiber-base paper.
     func testAdofixPlusSealsOnlyTheStrongestDilution() throws {
         let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: "adox-adofix-plus"))
         XCTAssertEqual(fixer.role, .fixer)
         let strong = try XCTUnwrap(fixer.dilutions.first { $0.ratio == "1+4" })
         let weak = try XCTUnwrap(fixer.dilutions.first { $0.ratio == "1+9" })
 
-        for paperID in ["foma-fomabrom-variant", "ilford-multigrade-rc-deluxe"] {
+        let expected: [(paperID: String, strong: TimeInterval, weak: TimeInterval)] = [
+            ("foma-fomabrom-variant", 60, 120),
+            ("ilford-multigrade-rc-deluxe", 30, 60)
+        ]
+        for (paperID, strongSeconds, weakSeconds) in expected {
             let paper = try XCTUnwrap(DarkroomCatalog.paper(id: paperID))
 
-            XCTAssertEqual(strong.timeRange(for: paper, temperatureCelsius: 20, chemical: fixer).recommended, 60)
+            XCTAssertEqual(
+                strong.timeRange(for: paper, temperatureCelsius: 20, chemical: fixer).recommended,
+                strongSeconds,
+                paperID
+            )
             XCTAssertTrue(strong.isDocumented(for: paper, temperatureCelsius: 20, chemical: fixer), paperID)
-            XCTAssertEqual(weak.timeRange(for: paper, temperatureCelsius: 20, chemical: fixer).recommended, 60)
+            XCTAssertEqual(
+                weak.timeRange(for: paper, temperatureCelsius: 20, chemical: fixer).recommended,
+                weakSeconds,
+                paperID
+            )
             XCTAssertTrue(weak.isApplicable(for: paper, chemical: fixer), paperID)
             XCTAssertFalse(weak.isDocumented(for: paper, temperatureCelsius: 20, chemical: fixer), paperID)
             XCTAssertEqual(fixer.preferredDilution(for: paper).ratio, "1+4", paperID)
@@ -462,17 +527,18 @@ final class DarkroomCatalogTests: XCTestCase {
     }
 
     /// Stabilisers (maker pages): ADOX Adostab 1+20 to 1+40 for 120 s, Moersch Lobostab
-    /// 1+19 for one minute, both 2 m² per litre. They protect the finished silver image,
+    /// 1+19 for one minute, 2 m² per litre (Adostab 1+40: 1 m², the same 40 m² per
+    /// bottle in twice the volume). They protect the finished silver image,
     /// so the time and the seal hold for every paper, RC or fiber-base, of any brand.
     func testStabilizersMatchTheirSourcesForEveryPaper() throws {
         XCTAssertEqual(Set(DarkroomCatalog.stabilizers.map(\.id)), ["adox-adostab", "moersch-lobostab"])
         XCTAssertEqual(ChemicalRole.stabilizer.phase, .stabilizing)
         XCTAssertFalse(ChemicalRole.required.contains(.stabilizer))
 
-        let expected: [(id: String, ratio: String, seconds: TimeInterval)] = [
-            ("adox-adostab", "1+20", 120),
-            ("adox-adostab", "1+40", 120),
-            ("moersch-lobostab", "1+19", 60)
+        let expected: [(id: String, ratio: String, seconds: TimeInterval, squareMeters: Double)] = [
+            ("adox-adostab", "1+20", 120, 2.0),
+            ("adox-adostab", "1+40", 120, 1.0),
+            ("moersch-lobostab", "1+19", 60, 2.0)
         ]
 
         for entry in expected {
@@ -500,7 +566,11 @@ final class DarkroomCatalogTests: XCTestCase {
                 )
             }
 
-            XCTAssertEqual(Set(dilution.capacityRules.map(\.squareMetersPerLiter)), [2.0], entry.id)
+            XCTAssertEqual(
+                Set(dilution.capacityRules.map(\.squareMetersPerLiter)),
+                [entry.squareMeters],
+                "\(entry.id) \(entry.ratio)"
+            )
         }
     }
 
@@ -584,14 +654,31 @@ final class DarkroomCatalogTests: XCTestCase {
     }
 
     /// Foma prints developer and toner capacities per package, not per litre:
-    /// Fomatol P 3.75 / 7.5 m² per 2.5 L, Fomatol PW 1.5 m² per litre of undiluted
-    /// solution, Fomatoner Sepia 5 m² per 2.5 L of each bath. GD-L has a capacity
-    /// for 1+2 only.
+    /// Fomatol P 3.75 / 7.5 m² per 2.5 L, Fomatol PW 1.5 m² per package (1 L of
+    /// undiluted solution) and only for Fomatone MG Classic and Retrobrom Sp,
+    /// Fomatoner Sepia 5 m² per 2.5 L of each bath. GD-L has a capacity for 1+2 only.
     func testFomaCapacitiesArePerLitreOfWorkingSolution() throws {
         XCTAssertEqual(try capacities("foma-fomatol-p", "stock"), [.fiberBased: 1.5, .resinCoated: 3.0])
-        XCTAssertEqual(try capacities("foma-fomatol-pw", "1+0"), [.fiberBased: 1.5])
-        XCTAssertEqual(try capacities("foma-fomatol-pw", "1+1"), [.fiberBased: 0.75])
-        XCTAssertEqual(try capacities("foma-fomatol-pw", "1+3"), [.fiberBased: 0.375])
+        let fomatolPW = try XCTUnwrap(DarkroomCatalog.chemical(id: "foma-fomatol-pw"))
+        for (ratio, squareMeters) in [("1+0", 1.5), ("1+1", 0.75), ("1+3", 0.375)] {
+            let dilution = try XCTUnwrap(fomatolPW.dilutions.first { $0.ratio == ratio })
+            XCTAssertEqual(
+                Set(dilution.capacityRules.map(\.paperID)),
+                ["foma-fomatone-mg-classic", "foma-retrobrom-sp"],
+                ratio
+            )
+            XCTAssertTrue(dilution.capacityRules.allSatisfy { $0.squareMetersPerLiter == squareMeters }, ratio)
+        }
+        // Fomabrom has a Fomatol PW time but no printed capacity: its use is not counted.
+        let undiluted = try XCTUnwrap(fomatolPW.dilutions.first { $0.ratio == "1+0" })
+        let fomabromUse = ChemicalUsageEntry(paperType: .fiberBased, areaSquareMeters: 1, paperID: "foma-fomabrom")
+        let fomatoneUse = ChemicalUsageEntry(
+            paperType: .fiberBased,
+            areaSquareMeters: 0.75,
+            paperID: "foma-fomatone-mg-classic"
+        )
+        XCTAssertEqual(undiluted.capacityPercent(usages: [fomabromUse], workingSolutionLiters: 1), 100)
+        XCTAssertEqual(undiluted.capacityPercent(usages: [fomatoneUse], workingSolutionLiters: 1), 50)
         XCTAssertEqual(try capacities("foma-fomatoner-sepia", "1+9"), [.fiberBased: 2.0, .resinCoated: 2.0])
         XCTAssertEqual(try capacities("foma-gd-l", "1+2"), [.fiberBased: 2.5, .resinCoated: 5.0])
         XCTAssertEqual(try capacities("foma-gd-l", "1+3"), [:])

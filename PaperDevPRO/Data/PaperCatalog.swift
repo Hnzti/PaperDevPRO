@@ -1,18 +1,58 @@
 import Foundation
 
-/// Sheet sizes shared by the whole ILFORD / Kentmere catalog. Both cuts are sold and
-/// each is listed in the unit its datasheet uses – inch cuts as inches, metric as cm.
+/// Sheet sizes of the ILFORD / HARMAN / Kentmere papers, per paper.
+///
+/// No ILFORD technical sheet prints sizes; the source is ILFORD's "Product
+/// Availability List" (version 1, March 2024), stock sheet items only – rolls and
+/// non-stock items are left out, surfaces of one paper are merged. Inch cuts
+/// (12.7x17.8 cm = 5x7 in, 20.3x25.4 cm = 8x10 in …) are stored as inches so their
+/// dimensions are exact; 10x15, 10.5x14.8, 17.8x24, 21x29.7 and 24x30.5 cm are
+/// metric cuts.
 enum CatalogSheetSizes {
-    static let harmanSheets: [PaperSize] = [
-        PaperSize.inches(width: 4, height: 5),
-        PaperSize.inches(width: 5, height: 7),
-        PaperSize(widthCentimeters: 13, heightCentimeters: 18),
-        PaperSize(widthCentimeters: 18, heightCentimeters: 24),
-        PaperSize.inches(width: 8, height: 10),
-        PaperSize(widthCentimeters: 24, heightCentimeters: 30),
-        PaperSize.inches(width: 11, height: 14),
-        PaperSize.inches(width: 12, height: 16),
-        PaperSize.inches(width: 16, height: 20)
+    private static func inch(_ width: Double, _ height: Double) -> PaperSize {
+        PaperSize.inches(width: width, height: height)
+    }
+
+    private static func cm(_ width: Double, _ height: Double) -> PaperSize {
+        PaperSize(widthCentimeters: width, heightCentimeters: height)
+    }
+
+    /// MULTIGRADE FB Classic, FB Cooltone, FB Warmtone and ART 300 share one range.
+    static let ilfordFiberBase: [PaperSize] = [
+        inch(5, 7), cm(17.8, 24), inch(8, 10), cm(24, 30.5),
+        inch(11, 14), inch(12, 16), inch(16, 20), inch(20, 24)
+    ]
+
+    static let harmanDirectPositive: [PaperSize] = [
+        inch(4, 5), inch(5, 7), inch(8, 10), inch(11, 14), inch(16, 20)
+    ]
+
+    /// Glossy, Satin and Pearl together; 3x3 in and 4x5 in are Glossy only.
+    static let multigradeRCDeluxe: [PaperSize] = [
+        inch(3, 3), inch(3.5, 5), inch(3.5, 5.5), inch(4, 5), cm(10, 15), inch(4, 6),
+        cm(10.5, 14.8), inch(5, 7), inch(6.5, 8.5), cm(17.8, 24), inch(8, 10),
+        inch(8.5, 11), cm(21, 29.7), cm(24, 30.5), inch(11, 14), inch(12, 16),
+        inch(16, 20), inch(20, 24)
+    ]
+
+    static let multigradeRCPortfolio: [PaperSize] = [
+        cm(10, 15), inch(5, 7), cm(17.8, 24), inch(8, 10), cm(24, 30.5),
+        inch(11, 14), inch(12, 16), inch(16, 20)
+    ]
+
+    /// 16x20 in and 20x24 in are sold in Pearl only.
+    static let multigradeRCWarmtone: [PaperSize] = [
+        inch(5, 7), cm(17.8, 24), inch(8, 10), inch(8.5, 11), cm(24, 30.5),
+        inch(11, 14), inch(12, 16), inch(16, 20), inch(20, 24)
+    ]
+
+    static let multigradeRCCooltone: [PaperSize] = [
+        inch(5, 7), inch(8, 10), cm(24, 30.5), inch(11, 14), inch(12, 16)
+    ]
+
+    /// A4 is sold in Glossy only, 11x14 in in Fine Lustre only.
+    static let kentmereVCSelect: [PaperSize] = [
+        inch(5, 7), cm(17.8, 24), inch(8, 10), cm(21, 29.7), cm(24, 30.5), inch(11, 14)
     ]
 }
 
@@ -202,7 +242,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "HARMAN Direct Positive FB",
             type: .fiberBased,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.harmanDirectPositive,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 60 * 60)
             ]
@@ -212,7 +252,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE RC Deluxe",
             type: .resinCoated,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.multigradeRCDeluxe,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 2 * 60)
             ]
@@ -222,7 +262,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE RC Portfolio",
             type: .resinCoated,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.multigradeRCPortfolio,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 2 * 60)
             ]
@@ -232,7 +272,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE RC Warmtone",
             type: .resinCoated,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.multigradeRCWarmtone,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 2 * 60)
             ]
@@ -242,7 +282,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE RC Cooltone",
             type: .resinCoated,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.multigradeRCCooltone,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 2 * 60)
             ]
@@ -252,7 +292,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE FB Classic",
             type: .fiberBased,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.ilfordFiberBase,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 45 * 60)
             ]
@@ -262,7 +302,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE FB Cooltone",
             type: .fiberBased,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.ilfordFiberBase,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 60 * 60)
             ]
@@ -272,7 +312,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE FB Warmtone",
             type: .fiberBased,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.ilfordFiberBase,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 60 * 60)
             ]
@@ -282,7 +322,7 @@ enum PaperCatalog {
             manufacturer: "Ilford",
             name: "MULTIGRADE ART 300",
             type: .fiberBased,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.ilfordFiberBase,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 45 * 60)
             ]
@@ -295,7 +335,7 @@ enum PaperCatalog {
             manufacturer: "Kentmere",
             name: "VC Select",
             type: .resinCoated,
-            availableSizes: CatalogSheetSizes.harmanSheets,
+            availableSizes: CatalogSheetSizes.kentmereVCSelect,
             washRules: [
                 WashRule(minimumTemperatureCelsius: 5, duration: 2 * 60)
             ]
