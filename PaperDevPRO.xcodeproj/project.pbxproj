@@ -11,9 +11,6 @@
 		AA0000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000012 /* ContentView.swift */; };
 		AA0000000000000000000003 /* DarkroomModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000013 /* DarkroomModels.swift */; };
 		AA0000000000000000000004 /* PaperCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000014 /* PaperCatalog.swift */; };
-		AA000000000000000000000F /* ChemicalCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001F /* ChemicalCatalog.swift */; };
-		AA0000000000000000000100 /* DarkroomCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000110 /* DarkroomCatalog.swift */; };
-		AA000000000000000000010A /* DarkroomFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000011B /* DarkroomFeedback.swift */; };
 		AA0000000000000000000005 /* TimerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* TimerViewModel.swift */; };
 		AA0000000000000000000006 /* DarkroomTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* DarkroomTimerView.swift */; };
 		AA0000000000000000000007 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000017 /* SetupView.swift */; };
@@ -24,17 +21,34 @@
 		AA000000000000000000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001C /* Assets.xcassets */; };
 		AA000000000000000000000D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001D /* PrivacyInfo.xcprivacy */; };
 		AA000000000000000000000E /* Localizations.json in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001E /* Localizations.json */; };
+		AA000000000000000000000F /* ChemicalCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001F /* ChemicalCatalog.swift */; };
+		AA0000000000000000000100 /* DarkroomCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000110 /* DarkroomCatalog.swift */; };
 		AA0000000000000000000102 /* DarkroomCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000112 /* DarkroomCatalogTests.swift */; };
-		AA0000000000000000000106 /* CatalogExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000117 /* CatalogExport.swift */; };
-		AA0000000000000000000107 /* DarkroomCatalogFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000118 /* DarkroomCatalogFile.swift */; };
 		AA0000000000000000000103 /* DarkroomModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000113 /* DarkroomModelTests.swift */; };
 		AA0000000000000000000104 /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000114 /* LocalizationTests.swift */; };
 		AA0000000000000000000105 /* TimerViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000115 /* TimerViewModelTests.swift */; };
+		AA0000000000000000000106 /* CatalogExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000117 /* CatalogExport.swift */; };
+		AA0000000000000000000107 /* DarkroomCatalogFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000118 /* DarkroomCatalogFile.swift */; };
 		AA0000000000000000000108 /* DarkroomCatalog.json in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000011C /* DarkroomCatalog.json */; };
+		AA000000000000000000010A /* DarkroomFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000011B /* DarkroomFeedback.swift */; };
 		AA000000000000000000010B /* darkroom-warning.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000011D /* darkroom-warning.wav */; };
 		AA000000000000000000010C /* darkroom-phase.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000011E /* darkroom-phase.wav */; };
 		AA000000000000000000010D /* darkroom-complete.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000011F /* darkroom-complete.wav */; };
+		AA0000000000000000000131 /* ChemicalUsageStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000121 /* ChemicalUsageStoreTests.swift */; };
+		AA0000000000000000000132 /* PresetStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000122 /* PresetStoreTests.swift */; };
+		AA0000000000000000000133 /* DarkroomSettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000123 /* DarkroomSettingsStoreTests.swift */; };
+		AA0000000000000000000134 /* CatalogSweepTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000124 /* CatalogSweepTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AA0000000000000000000090 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000060 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000040;
+			remoteInfo = PaperDev;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		AA0000000000000000000010 /* PaperDev.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaperDev.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -42,16 +56,6 @@
 		AA0000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000013 /* DarkroomModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomModels.swift; sourceTree = "<group>"; };
 		AA0000000000000000000014 /* PaperCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperCatalog.swift; sourceTree = "<group>"; };
-		AA000000000000000000001F /* ChemicalCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChemicalCatalog.swift; sourceTree = "<group>"; };
-		AA0000000000000000000110 /* DarkroomCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalog.swift; sourceTree = "<group>"; };
-		AA000000000000000000011B /* DarkroomFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomFeedback.swift; sourceTree = "<group>"; };
-		AA0000000000000000000112 /* DarkroomCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalogTests.swift; sourceTree = "<group>"; };
-		AA0000000000000000000117 /* CatalogExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogExport.swift; sourceTree = "<group>"; };
-		AA0000000000000000000118 /* DarkroomCatalogFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalogFile.swift; sourceTree = "<group>"; };
-		AA0000000000000000000113 /* DarkroomModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomModelTests.swift; sourceTree = "<group>"; };
-		AA0000000000000000000114 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
-		AA0000000000000000000115 /* TimerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerViewModelTests.swift; sourceTree = "<group>"; };
-		AA0000000000000000000116 /* PaperDevTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaperDevTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000015 /* TimerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerViewModel.swift; sourceTree = "<group>"; };
 		AA0000000000000000000016 /* DarkroomTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomTimerView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000017 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
@@ -62,10 +66,24 @@
 		AA000000000000000000001C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA000000000000000000001D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA000000000000000000001E /* Localizations.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Localizations.json; sourceTree = "<group>"; };
+		AA000000000000000000001F /* ChemicalCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChemicalCatalog.swift; sourceTree = "<group>"; };
+		AA0000000000000000000110 /* DarkroomCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalog.swift; sourceTree = "<group>"; };
+		AA0000000000000000000112 /* DarkroomCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalogTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000113 /* DarkroomModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomModelTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000114 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000115 /* TimerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerViewModelTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000116 /* PaperDevTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaperDevTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000117 /* CatalogExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogExport.swift; sourceTree = "<group>"; };
+		AA0000000000000000000118 /* DarkroomCatalogFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomCatalogFile.swift; sourceTree = "<group>"; };
+		AA000000000000000000011B /* DarkroomFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomFeedback.swift; sourceTree = "<group>"; };
 		AA000000000000000000011C /* DarkroomCatalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = DarkroomCatalog.json; sourceTree = "<group>"; };
-		AA000000000000000000011D /* darkroom-warning.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = darkroom-warning.wav; sourceTree = "<group>"; };
-		AA000000000000000000011E /* darkroom-phase.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = darkroom-phase.wav; sourceTree = "<group>"; };
-		AA000000000000000000011F /* darkroom-complete.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = darkroom-complete.wav; sourceTree = "<group>"; };
+		AA000000000000000000011D /* darkroom-warning.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "darkroom-warning.wav"; sourceTree = "<group>"; };
+		AA000000000000000000011E /* darkroom-phase.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "darkroom-phase.wav"; sourceTree = "<group>"; };
+		AA000000000000000000011F /* darkroom-complete.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "darkroom-complete.wav"; sourceTree = "<group>"; };
+		AA0000000000000000000121 /* ChemicalUsageStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChemicalUsageStoreTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000122 /* PresetStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetStoreTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000123 /* DarkroomSettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomSettingsStoreTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000124 /* CatalogSweepTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSweepTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -170,6 +188,10 @@
 			children = (
 				AA0000000000000000000112 /* DarkroomCatalogTests.swift */,
 				AA0000000000000000000117 /* CatalogExport.swift */,
+				AA0000000000000000000121 /* ChemicalUsageStoreTests.swift */,
+				AA0000000000000000000122 /* PresetStoreTests.swift */,
+				AA0000000000000000000123 /* DarkroomSettingsStoreTests.swift */,
+				AA0000000000000000000124 /* CatalogSweepTests.swift */,
 				AA0000000000000000000113 /* DarkroomModelTests.swift */,
 				AA0000000000000000000114 /* LocalizationTests.swift */,
 				AA0000000000000000000115 /* TimerViewModelTests.swift */,
@@ -216,31 +238,13 @@
 		};
 /* End PBXNativeTarget section */
 
-/* Begin PBXContainerItemProxy section */
-		AA0000000000000000000090 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AA0000000000000000000060 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = AA0000000000000000000040;
-			remoteInfo = PaperDev;
-		};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXTargetDependency section */
-		AA0000000000000000000091 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = AA0000000000000000000040 /* PaperDev */;
-			targetProxy = AA0000000000000000000090 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin PBXProject section */
 		AA0000000000000000000060 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2660;
-				LastUpgradeCheck = 2660;
+				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					AA0000000000000000000040 = {
 						CreatedOnToolsVersion = 26.6;
@@ -312,6 +316,10 @@
 			files = (
 				AA0000000000000000000102 /* DarkroomCatalogTests.swift in Sources */,
 				AA0000000000000000000106 /* CatalogExport.swift in Sources */,
+				AA0000000000000000000131 /* ChemicalUsageStoreTests.swift in Sources */,
+				AA0000000000000000000132 /* PresetStoreTests.swift in Sources */,
+				AA0000000000000000000133 /* DarkroomSettingsStoreTests.swift in Sources */,
+				AA0000000000000000000134 /* CatalogSweepTests.swift in Sources */,
 				AA0000000000000000000103 /* DarkroomModelTests.swift in Sources */,
 				AA0000000000000000000104 /* LocalizationTests.swift in Sources */,
 				AA0000000000000000000105 /* TimerViewModelTests.swift in Sources */,
@@ -319,6 +327,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA0000000000000000000091 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000040 /* PaperDev */;
+			targetProxy = AA0000000000000000000090 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AA0000000000000000000080 /* Debug */ = {
@@ -355,6 +371,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -377,6 +394,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -416,6 +434,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -431,7 +450,8 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
-				SWIFT_COMPILATION_MODE = incremental;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -445,7 +465,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PaperDevPRO/Info.plist;
@@ -479,7 +498,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PaperDevPRO/Info.plist;
@@ -510,7 +528,6 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 17;
-				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 2.1;
@@ -530,7 +547,6 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 17;
-				DEVELOPMENT_TEAM = H7M39C5AJ3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 2.1;

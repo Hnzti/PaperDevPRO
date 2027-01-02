@@ -130,7 +130,9 @@ final class DarkroomSettingsStore: ObservableObject {
         static let language = "settings.language"
     }
 
-    private init(defaults: UserDefaults = .standard) {
+    /// The app uses `shared`. Tests pass their own `UserDefaults` suite so they never
+    /// read or write the user's real data.
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
         self.isSoundEnabled = defaults.object(forKey: Keys.sound) as? Bool ?? true

@@ -16,7 +16,9 @@ final class ChemicalUsageStore: ObservableObject {
     private let legacyUserDefaultsKey = "chemicalUsageCounts"
     private let defaults: UserDefaults
 
-    private init(defaults: UserDefaults = .standard) {
+    /// The app uses `shared`. Tests pass their own `UserDefaults` suite so they never
+    /// read or write the user's real data.
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
         let storedUsages = defaults.data(forKey: userDefaultsKey)
