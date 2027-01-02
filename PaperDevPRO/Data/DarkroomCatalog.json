@@ -1127,7 +1127,7 @@
           "capacityRules" : [
             {
               "paperType" : "RC",
-              "squareMetersPerLiter" : 3.1
+              "squareMetersPerLiter" : 3
             },
             {
               "paperType" : "FB",
@@ -2538,6 +2538,35 @@
         },
         {
           "capacityRules" : [
+
+          ],
+          "postToningWashRules" : [
+
+          ],
+          "ratio" : "1+7",
+          "timeRules" : [
+            {
+              "isEstimated" : false,
+              "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 50,
+                "minimum" : 50
+              }
+            },
+            {
+              "isEstimated" : true,
+              "paperType" : "FB",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 120,
+                "minimum" : 120
+              }
+            }
+          ]
+        },
+        {
+          "capacityRules" : [
             {
               "paperType" : "RC",
               "squareMetersPerLiter" : 1.4
@@ -3336,6 +3365,10 @@
             {
               "paperType" : "RC",
               "squareMetersPerLiter" : 2.2
+            },
+            {
+              "paperType" : "FB",
+              "squareMetersPerLiter" : 2.2
             }
           ],
           "postToningWashRules" : [
@@ -3346,6 +3379,15 @@
             {
               "isEstimated" : false,
               "paperType" : "RC",
+              "temperatureCelsius" : 20,
+              "timeRange" : {
+                "maximum" : 75,
+                "minimum" : 60
+              }
+            },
+            {
+              "isEstimated" : false,
+              "paperType" : "FB",
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 75,
@@ -3447,7 +3489,7 @@
           "capacityRules" : [
             {
               "paperType" : "FB",
-              "squareMetersPerLiter" : 2
+              "squareMetersPerLiter" : 2.1
             }
           ],
           "postToningWashRules" : [
@@ -3544,7 +3586,8 @@
               "temperatureCelsius" : 20,
               "timeRange" : {
                 "maximum" : 120,
-                "minimum" : 60
+                "minimum" : 60,
+                "preferred" : 120
               }
             }
           ],
@@ -4652,6 +4695,6 @@
       ]
     }
   ],
-  "revision" : "2027-01-02",
+  "revision" : "2027-01-02.2",
   "schemaVersion" : 1
 }

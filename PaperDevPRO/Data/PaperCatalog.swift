@@ -3,7 +3,7 @@ import Foundation
 /// Sheet sizes of the ILFORD / HARMAN / Kentmere papers, per paper.
 ///
 /// No ILFORD technical sheet prints sizes; the source is ILFORD's "Product
-/// Availability List" (version 1, March 2024), stock sheet items only – rolls and
+/// availability list" ("Updated March 2024"), stock sheet items only – rolls and
 /// non-stock items are left out, surfaces of one paper are merged. Inch cuts
 /// (12.7x17.8 cm = 5x7 in, 20.3x25.4 cm = 8x10 in …) are stored as inches so their
 /// dimensions are exact; 10x15, 10.5x14.8, 17.8x24, 21x29.7 and 24x30.5 cm are
@@ -76,6 +76,8 @@ enum PaperCatalog {
                 PaperSize(widthCentimeters: 40, heightCentimeters: 50),
                 PaperSize(widthCentimeters: 50, heightCentimeters: 60)
             ],
+            // List FOMA 04/25: česká verze tiskne nad 12 °C 35 min, anglická 30 min;
+            // pod 12 °C obě 45 min. Uložen je delší (český) údaj.
             washRules: [
                 WashRule(maximumTemperatureCelsius: 12, duration: 45 * 60),
                 WashRule(minimumTemperatureCelsius: 12, duration: 35 * 60)

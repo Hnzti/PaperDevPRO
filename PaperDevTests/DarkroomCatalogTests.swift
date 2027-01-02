@@ -321,12 +321,25 @@ final class DarkroomCatalogTests: XCTestCase {
         }
     }
 
-    /// ADOX prints paper times for Adofix Plus at 1+4 only (German page: PE 30 s,
-    /// baryta 60 s), so only that dilution may carry the seal. 1+9 is an estimate:
-    /// 1 min for RC and 2 min for fiber-base paper.
-    func testAdofixPlusSealsOnlyTheStrongestDilution() throws {
+    /// ADOX's German page prints Adofix Plus paper times for 1+4 (PE 30 s, baryta
+    /// 60 s) and 1+7 (PE 50 s; the 120 s line for baryta is mislabelled, so it is an
+    /// estimate). 1+9 has no printed time: 1 min for RC and 2 min for fiber-base
+    /// paper, never sealed.
+    func testAdofixPlusSealsOnlyThePrintedTimes() throws {
         let fixer = try XCTUnwrap(DarkroomCatalog.chemical(id: "adox-adofix-plus"))
         XCTAssertEqual(fixer.role, .fixer)
+        XCTAssertEqual(fixer.dilutions.map(\.ratio), ["1+4", "1+7", "1+9"])
+
+        let middle = try XCTUnwrap(fixer.dilutions.first { $0.ratio == "1+7" })
+        let rcPaper = try XCTUnwrap(DarkroomCatalog.paper(id: "ilford-multigrade-rc-deluxe"))
+        let fbPaper = try XCTUnwrap(DarkroomCatalog.paper(id: "foma-fomabrom-variant"))
+        XCTAssertEqual(middle.timeRange(for: rcPaper, temperatureCelsius: 20, chemical: fixer).recommended, 50)
+        XCTAssertTrue(middle.isDocumented(for: rcPaper, temperatureCelsius: 20, chemical: fixer))
+        XCTAssertEqual(middle.timeRange(for: fbPaper, temperatureCelsius: 20, chemical: fixer).recommended, 120)
+        XCTAssertTrue(middle.isApplicable(for: fbPaper, chemical: fixer))
+        XCTAssertFalse(middle.isDocumented(for: fbPaper, temperatureCelsius: 20, chemical: fixer))
+        XCTAssertTrue(middle.capacityRules.isEmpty)
+
         let strong = try XCTUnwrap(fixer.dilutions.first { $0.ratio == "1+4" })
         let weak = try XCTUnwrap(fixer.dilutions.first { $0.ratio == "1+9" })
 
@@ -394,7 +407,7 @@ final class DarkroomCatalogTests: XCTestCase {
             ("amaloco-x-55", .fixer, "1+4", 30...60, nil),
             ("amaloco-x-55", .fixer, "1+7", nil, 240...360),
             ("moersch-se2-warm", .developer, "1+14", 120...120, 120...120),
-            ("moersch-se2-warm", .developer, "1+9", 60...75, nil),
+            ("moersch-se2-warm", .developer, "1+9", 60...75, 60...75),
             ("moersch-ats-alkaline", .fixer, "1+5", 45...120, 45...120)
         ]
 
@@ -458,7 +471,7 @@ final class DarkroomCatalogTests: XCTestCase {
         let expected: [(id: String, ratio: String, seconds: TimeInterval)] = [
             ("ilford-washaid", "1+4", 600),
             ("kodak-hypo-clearing-agent", "1+4", 180),
-            ("adox-thio-clear-eco", "1+19", 90),
+            ("adox-thio-clear-eco", "1+19", 120),
             ("moersch-hca", "1+9", 180),
             ("moersch-hca", "1+19", 300)
         ]
@@ -722,8 +735,8 @@ final class DarkroomCatalogTests: XCTestCase {
         XCTAssertEqual(dilution.timeRange(for: fiber, temperatureCelsius: 20, chemical: developer).recommended, 180)
 
         let capacity = try capacities("ilford-harman-warmtone", "1+9")
-        XCTAssertEqual(try XCTUnwrap(capacity[.resinCoated]), 60 * 0.2032 * 0.254, accuracy: 0.05)
-        XCTAssertEqual(try XCTUnwrap(capacity[.fiberBased]), 35 * 0.2032 * 0.254, accuracy: 0.05)
+        // The sheet prints the areas itself: 30 m² (RC) and 18 m² (FB) per 10 L.
+        XCTAssertEqual(capacity, [.resinCoated: 3.0, .fiberBased: 1.8])
     }
 
     /// Kentmere Paper Photochemicals (June 2026) prints the 1+4 fixing times, so they
@@ -743,10 +756,11 @@ final class DarkroomCatalogTests: XCTestCase {
         XCTAssertEqual(try capacities("ilford-ilfofix-ii", "stock"), [:])
     }
 
-    /// ILFORD WASHAID: 40 FB sheets 8x10 in (2 m²) per litre; final wash 20 min, or
-    /// 5 min only in the optimum permanence sequence after RAPID FIXER / HYPAM 1+4.
+    /// ILFORD WASHAID: 40 FB sheets 8x10 in per litre = 2.1 m² (the sheet's "2m2" is
+    /// the film row); final wash 20 min, or 5 min only in the optimum permanence
+    /// sequence after RAPID FIXER / HYPAM 1+4.
     func testIlfordWashaidCapacityAndWashMatchDatasheet() throws {
-        XCTAssertEqual(try capacities("ilford-washaid", "1+4"), [.fiberBased: 2.0])
+        XCTAssertEqual(try capacities("ilford-washaid", "1+4"), [.fiberBased: 2.1])
 
         let washAid = try XCTUnwrap(DarkroomCatalog.chemical(id: "ilford-washaid"))
         let procedure = try XCTUnwrap(washAid.dilutions.first?.washAid)

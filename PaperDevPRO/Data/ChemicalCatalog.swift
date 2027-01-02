@@ -100,6 +100,9 @@ enum ChemicalCatalog {
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 120, maximum: 240)
                         ),
+                        // List Fomapastel MG (FOMA 04/25) tiskne čas jen pro 20 °C a k němu
+                        // tabulku korekcí: 18 °C × 1,3, 22 °C × 0,8, 24 °C × 0,6. Časy pro
+                        // 18 / 22 / 24 °C jsou tímto násobkem dopočítané.
                         ProcessingTimeRule(
                             paperID: "foma-fomapastel-mg",
                             temperatureCelsius: 18,
@@ -229,6 +232,9 @@ enum ChemicalCatalog {
                 ChemicalDilution(
                     ratio: "1+3",
                     timeRules: [
+                        // List Fomapastel MG (FOMA 04/25) tiskne čas jen pro 20 °C a k němu
+                        // tabulku korekcí: 18 °C × 1,3, 22 °C × 0,8, 24 °C × 0,6. Časy pro
+                        // 18 / 22 / 24 °C jsou tímto násobkem dopočítané.
                         ProcessingTimeRule(
                             paperID: "foma-fomapastel-mg",
                             temperatureCelsius: 18,
@@ -437,6 +443,9 @@ enum ChemicalCatalog {
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 20, maximum: 30)
                         ),
+                        // Listy těchto dvou barytových papírů (FOMA 04/25) tisknou pro
+                        // Fomacitro 1+19 vlastní, kratší čas než obecných 20–30 s z listu
+                        // Fomacitro: Fomatone MG Classic 10–20 s, Fomapastel MG 7–10 s.
                         ProcessingTimeRule(
                             paperID: "foma-fomatone-mg-classic",
                             temperatureCelsius: 20,
@@ -457,8 +466,8 @@ enum ChemicalCatalog {
             name: "Fomafix",
             role: .fixer,
             dilutions: [
-                // Ruční zpracování 1+5. Datasheet uvádí časy jen podle typu podložky
-                // (baryt 3 min, RC 1,5 min při 20 °C) – platí pro všechny papíry v tabulce.
+                // Ruční zpracování 1+5. List ustalovačů (FOMA 04/23) má tabulku po
+                // papírech; všechny barytové v ní mají 3 min, všechny RC 1,5 min při 20 °C.
                 ChemicalDilution(
                     ratio: "1+5",
                     timeRules: [
@@ -474,6 +483,8 @@ enum ChemicalCatalog {
                         ),
                         // List papíru Fomatone MG Classic (FOMA 04/25, česky i anglicky)
                         // uvádí pro tento barytový papír kratší čas: Fomafix 1+5 1,5 min.
+                        // List ustalovačů (04/23) pro něj tiskne 3 min; řídíme se novějším
+                        // listem papíru.
                         ProcessingTimeRule(
                             paperID: "foma-fomatone-mg-classic",
                             temperatureCelsius: 20,
@@ -495,8 +506,8 @@ enum ChemicalCatalog {
             name: "Fomafix P",
             role: .fixer,
             dilutions: [
-                // Práškový ustalovač, jen ruční zpracování. Časy podle typu podložky
-                // (baryt 5 min, RC 3 min při 20 °C).
+                // Práškový ustalovač, jen ruční zpracování. List ustalovačů (FOMA 04/23)
+                // má tabulku po papírech: barytové 5 min, RC 3 min při 20 °C.
                 ChemicalDilution(
                     ratio: "working solution",
                     timeRules: [
@@ -510,7 +521,8 @@ enum ChemicalCatalog {
                             temperatureCelsius: 20,
                             timeRange: TimeRange(seconds: 180)
                         ),
-                        // List papíru Fomatone MG Classic (FOMA 04/25): Fomafix P 3 min.
+                        // List papíru Fomatone MG Classic (FOMA 04/25): Fomafix P 3 min
+                        // (list ustalovačů 04/23 pro něj tiskne 5 min; platí novější list).
                         ProcessingTimeRule(
                             paperID: "foma-fomatone-mg-classic",
                             temperatureCelsius: 20,
@@ -754,9 +766,9 @@ enum ChemicalCatalog {
             dilutions: [
                 // "HARMAN Warmtone Paper Developer" technical information (April 2015),
                 // dish/tray at 20 °C: RC papers 2 min (range 1½–3), FB papers 3 min
-                // (range 2½–5). One litre of concentrate at 1+9 develops 600 RC or
-                // 350 FB sheets 8x10 in → 60 / 35 sheets per litre of working solution
-                // = 3.1 / 1.8 m².
+                // (range 2½–5). One litre of concentrate at 1+9 (10 L of working
+                // solution) develops "600 ... sheets (30m2) of RC paper or 350 ... sheets
+                // (18m2) of FB paper" → the printed areas give 3.0 / 1.8 m² per litre.
                 ChemicalDilution(
                     ratio: "1+9",
                     timeRules: [
@@ -788,7 +800,7 @@ enum ChemicalCatalog {
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.1),
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 3.0),
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.8)
                     ]
                 )
@@ -1090,7 +1102,7 @@ enum ChemicalCatalog {
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.5)
                     ]
                 ),
-                // "Kentmere Paper Photochemicals" (rev. F26B, June 2026) prints the 1+4
+                // "Kentmere Paper Photochemicals" (sheet code F26B, undated) prints the 1+4
                 // times too: RC 1:30, FB 3:00 at 20 °C.
                 ChemicalDilution(
                     ratio: "1+4",
@@ -1634,8 +1646,9 @@ enum ChemicalCatalog {
         // ADOX Adofix Plus, adox.de product pages. The German page prints the paper
         // times per dilution: "Fixierzeiten PE-Papier 1+4: 30 sec." and "Baryt-Papier
         // 1+4: 60 sec." (the English page only says "fixing time for papers: 1 minute").
-        // Capacity: 1.4–2 m² of paper per litre of working solution at 1+9 (English
-        // page); none is stated for 1+4.
+        // The German page names 1+7 to 1+9 as the paper dilution ("Verdünnung Papier:
+        // 1+7 bis 1+9"). Capacity: 1.4–2 m² of paper per litre of working solution at
+        // 1+9 (English page); none is stated per litre for 1+4 or 1+7.
         Chemical(
             id: "adox-adofix-plus",
             manufacturer: "ADOX",
@@ -1657,10 +1670,28 @@ enum ChemicalCatalog {
                         )
                     ]
                 ),
-                // Estimated: no page prints a time for 1+9. The German page gives 1+7 as
-                // "PE-Papier 1+7: 50 sec." and a second line, also labelled PE, with
-                // 120 sec. – by its position the fiber-base time. A weaker bath cannot
-                // fix faster, so 1+9 takes at least those times: 1 min for RC (the
+                // German page: "Fixierzeiten PE-Papier 1+7: 50 sec." and a second line,
+                // also labelled "PE-Papier 1+7", with 120 sec. By its position (after
+                // "Baryt-Papier 1+4") that is the fiber-base time, but the label says
+                // otherwise, so the fiber-base rule is marked as an estimate.
+                ChemicalDilution(
+                    ratio: "1+7",
+                    timeRules: [
+                        ProcessingTimeRule(
+                            paperType: .resinCoated,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 50, maximum: 50)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 120, maximum: 120),
+                            isEstimated: true
+                        )
+                    ]
+                ),
+                // Estimated: no page prints a time for 1+9. A weaker bath cannot fix
+                // faster than 1+7, so 1+9 takes at least those times: 1 min for RC (the
                 // English page's minute) and 2 min for fiber-base paper. Capacity is
                 // the lower end of the 1.4–2 m² the page states for 1+9.
                 ChemicalDilution(
@@ -2185,7 +2216,10 @@ enum ChemicalCatalog {
                         ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 1.4)
                     ]
                 ),
-                // 60–75 s at 20 °C, recommended for RC papers only. 2.2 m² per litre.
+                // 60–75 s at 20 °C. "Diese Verdünnung wird nur empfohlen für die
+                // Verarbeitung von PE-Papieren, oder auch für ungeduldige
+                // Barytverarbeiter" – so the same time holds for fiber-base paper; 1+14
+                // stays first and is what the maker prefers there. 2.2 m² per litre.
                 ChemicalDilution(
                     ratio: "1+9",
                     timeRules: [
@@ -2193,10 +2227,16 @@ enum ChemicalCatalog {
                             paperType: .resinCoated,
                             temperatureCelsius: 20,
                             timeRange: TimeRange(minimum: 60, maximum: 75)
+                        ),
+                        ProcessingTimeRule(
+                            paperType: .fiberBased,
+                            temperatureCelsius: 20,
+                            timeRange: TimeRange(minimum: 60, maximum: 75)
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.2)
+                        ChemicalCapacityRule(paperType: .resinCoated, squareMetersPerLiter: 2.2),
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.2)
                     ]
                 )
             ]
@@ -2267,10 +2307,11 @@ enum ChemicalCatalog {
     /// nothing, the paper's own wash time stays.
     static let washAids: [Chemical] = [
         // ILFORD WASHAID. "ILFOSTOP, ILFOTOL, WASHAID" technical information (updated
-        // Dec 2017): 1+4, FB paper 10 min, 40 sheets 8x10 in (2 m²) per litre; wash
+        // Dec 2017): 1+4, FB paper 10 min, 40 sheets 8x10 in per litre = 2.1 m² (the
+        // sheet prints no area for paper; its "2m2" stands in the film row); wash
         // 5 min, WASHAID 10 min, final wash 20 min, water at 18–24 °C.
-        // The 5 minute final wash belongs to the optimum permanence sequence only,
-        // which "replaces the standard fixing and washing sequence": fixing for 1 min
+        // The 5 minute final wash belongs to the optimum permanence sequence only
+        // ("These sequences replace the standard fixing and washing sequence"): fixing for 1 min
         // in RAPID FIXER 1+4 (same sheet) or HYPAM 1+4 (ILFORD FB paper sheets, e.g.
         // MULTIGRADE FB WARMTONE, Jul 2018). After any other fixer bath the 20 minutes
         // apply. ILFORD gives both for its own papers, so they are applied to
@@ -2291,7 +2332,7 @@ enum ChemicalCatalog {
                         )
                     ],
                     capacityRules: [
-                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.0)
+                        ChemicalCapacityRule(paperType: .fiberBased, squareMetersPerLiter: 2.1)
                     ],
                     washAid: WashAidProcedure(
                         rinseBefore: 5 * 60,
@@ -2336,7 +2377,9 @@ enum ChemicalCatalog {
         ),
         // ADOX Thio-Clear Eco (adox.de product page): 1+19; rinse the fixed print
         // briefly, bathe 1–2 minutes, then wash half as long as without it.
-        // 60 m² per litre of working solution.
+        // 60 m² per litre of working solution. ADOX's own shop (fotoimpex.de) splits
+        // the range: "Filme und PE-Papiere 1 Minute, Barytpapiere 2 Minuten" – the
+        // bath is offered for fiber-base paper only, so 2 min is the default.
         Chemical(
             id: "adox-thio-clear-eco",
             manufacturer: "ADOX",
@@ -2349,7 +2392,7 @@ enum ChemicalCatalog {
                         ProcessingTimeRule(
                             paperType: .fiberBased,
                             temperatureCelsius: 20,
-                            timeRange: TimeRange(minimum: 60, maximum: 120)
+                            timeRange: TimeRange(minimum: 60, maximum: 120, recommended: 120)
                         )
                     ],
                     capacityRules: [
